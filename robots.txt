@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ggjo1209-ux.github.io/sitemap.xml
