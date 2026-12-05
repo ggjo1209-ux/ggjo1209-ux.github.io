@@ -1760,7 +1760,7 @@ body.modal-open{overflow:hidden}
   };
   var st={space:"bath1",scale:"30",scope:"semi"};
 
-  var priceEl=$("#rPrice"), condEl=$("#rCond"), checksEl=$("#rChecks"), dealEl=$("#rDeal"), memoEl=$("#rMemo"),
+  var priceEl=$("#rPrice"), condEl=$("#rCond"), checksEl=$("#rChecks"), dealEl=$("#rDeal"), rMemoEl=$("#rMemo"),
       rowScale=$("#rowScale"), rowScope=$("#rowScope");
 
   function won(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
@@ -1786,8 +1786,8 @@ body.modal-open{overflow:hidden}
     if(checksEl) checksEl.innerHTML=checks.map(function(c){return "<li>"+c+"</li>";}).join("");
     if(dealEl){ dealEl.textContent=deal; dealEl.classList.toggle("show",!!deal); }
 
-    if(memoEl){
-      memoEl.innerHTML="<b>Consultation note · 길게 눌러 복사</b>"+cond+" / 예상 "+won(low)+"~"+won(high)+"만 원 · 한샘 노바 컴퍼니 010-4431-0323";
+    if(rMemoEl){
+      rMemoEl.innerHTML="<b>Consultation note · 길게 눌러 복사</b>"+cond+" / 예상 "+won(low)+"~"+won(high)+"만 원 · 한샘 노바 컴퍼니 010-4431-0323";
     }
     if(rowScale) rowScale.classList.toggle("show",st.space==="house");
     if(rowScope) rowScope.classList.toggle("show",st.space==="house");
