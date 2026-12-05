@@ -219,7 +219,7 @@ html.ready .hero h1 .ln:nth-child(3)>span{animation-delay:.36s}
 .hero-sub strong{color:#fff;font-weight:500}
 .hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px}
 .hero-mark{display:flex;flex-wrap:wrap;gap:0;margin-top:44px;border-top:1px solid rgba(255,255,255,.14);max-width:780px}
-.hero-mark div{flex:1 1 160px;padding:18px 22px 0 0;border-right:1px solid rgba(255,255,255,.09)}
+.hero-mark div{flex:1 1 100px;padding:18px 14px 0 0;border-right:1px solid rgba(255,255,255,.09)}
 .hero-mark div:last-child{border-right:0}
 .hero-mark b{display:block;font-family:var(--serif);font-size:clamp(20px,2.4vw,30px);color:var(--gold-lt);font-weight:400;line-height:1.1}
 .hero-mark span{display:block;margin-top:6px;font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;color:rgba(241,238,232,.55);text-transform:uppercase}
@@ -325,13 +325,13 @@ html.ready .hero h1 .ln:nth-child(3)>span{animation-delay:.36s}
 .dg-step[data-active]{display:block;animation:dgIn .45s var(--ease) both}
 @keyframes dgIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .dg-step h3{
-  display:flex;align-items:baseline;gap:12px;font-family:var(--serif);font-weight:400;
-  font-size:clamp(21px,2.8vw,30px);line-height:1.45;letter-spacing:-.02em;color:var(--tx-l);text-wrap:balance;
+  display:block;font-family:var(--serif);font-weight:400;
+  font-size:clamp(21px,2.8vw,30px);line-height:1.45;letter-spacing:-.02em;color:var(--tx-l);
+  text-wrap:balance;word-break:keep-all;
 }
 .dg-step h3:focus{outline:none}
-.dg-step h3 span{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--gold-dp);flex:none}
-.dg-help{margin-top:8px;font-size:13px;line-height:1.8;color:var(--tx-l-2);padding-left:30px}
-@media(max-width:560px){.dg-help{padding-left:0}}
+.dg-step h3 span{display:inline-block;margin-right:9px;font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--gold-dp);vertical-align:2px}
+.dg-help{margin-top:8px;font-size:13px;line-height:1.8;color:var(--tx-l-2);word-break:keep-all}
 .dg-opts{display:grid;grid-template-columns:1fr;gap:8px;margin-top:clamp(18px,2.6vw,24px)}
 @media(min-width:620px){.dg-opts{grid-template-columns:1fr 1fr}}
 @media(min-width:620px){.dg-opts.three{grid-template-columns:repeat(3,1fr)}}
@@ -368,6 +368,7 @@ html.ready .hero h1 .ln:nth-child(3)>span{animation-delay:.36s}
 .dg-sum{position:relative;margin-top:10px;font-size:12px;line-height:1.8;color:rgba(241,238,232,.6);word-break:keep-all}
 .dg-checks{position:relative;margin-top:clamp(20px,3vw,28px);border-top:1px solid rgba(255,255,255,.12);counter-reset:dc}
 .dg-checks li{display:grid;grid-template-columns:24px 1fr;gap:3px 12px;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.dg-checks li:last-child{border-bottom:0}
 .dg-checks li::before{
   counter-increment:dc;content:counter(dc,decimal-leading-zero);grid-row:1 / span 2;
   font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--gold);padding-top:4px;
@@ -400,6 +401,7 @@ html.ready .hero h1 .ln:nth-child(3)>span{animation-delay:.36s}
 /* ---------- INQUIRY FLOW ---------- */
 .inq-flow{
   display:grid;grid-template-columns:1fr;gap:1px;margin:0 0 clamp(20px,3.2vw,30px);
+  padding:0;list-style:none;
   background:rgba(20,22,26,.12);border:1px solid rgba(20,22,26,.12);
 }
 @media(min-width:780px){.inq-flow{grid-template-columns:repeat(3,1fr)}}
