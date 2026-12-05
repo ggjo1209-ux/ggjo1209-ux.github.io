@@ -2239,8 +2239,9 @@ body.modal-open{overflow:hidden}
       var spaceMap = {bath1:"욕실", bath2:"욕실", kitchen:"주방·부엌", house:"전체 리모델링", ceramic:"세라믹 상판"};
       var scaleMap = {"20":"20평대", "30":"30평대", "40":"40평대"};
       var cond = document.getElementById("rCond"), price = document.getElementById("rPrice");
+      var condTxt = cond ? (cond.textContent || "").split("· 예상")[0].replace(/\s+$/, "") : "";
       var priceTxt = price ? (price.textContent || "").split("원")[0].trim() : "";
-      var memo = "30초 견적에서 고른 조건: " + (cond ? cond.textContent : "") + " / 예상 " + priceTxt + "원 (실측 전 범위)";
+      var memo = "30초 견적에서 고른 조건: " + condTxt + " / 예상 " + priceTxt + "원 (실측 전 범위)";
       window.novaInquiry.prefill({
         space: spaceMap[st.space] || "",
         scale: scaleMap[String(st.scale)] || "",
