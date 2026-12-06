@@ -755,6 +755,61 @@ body.modal-open{overflow:hidden}
 
 /* public web fix — 히어로 카운터 숫자가 단위(중·차)와 같은 크기로 */
 .hero-mark b .cnt{display:inline;font-family:inherit;font-size:inherit;font-weight:inherit;letter-spacing:0;line-height:inherit;color:inherit;margin:0;text-transform:none;font-variant-numeric:tabular-nums}
+
+/* ================= V4 X-RAY, TRUST4, PARTIAL ================= */
+.xray{background:#0E1015;color:var(--ink)}
+.xray-tools{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 36px}
+.xray-pill{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;border:1px solid rgba(228,199,155,.28);background:rgba(228,199,155,.06);font-size:13px;color:#E4C79B;letter-spacing:-.01em}
+.xray-pill i{width:6px;height:6px;border-radius:50%;background:#E4C79B;display:inline-block}
+.xray-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.xray-card{background:var(--bg-2);border:1px solid rgba(255,255,255,.08);border-radius:var(--r-lg);overflow:hidden;display:flex;flex-direction:column;transition:transform .45s var(--ease),border-color .45s var(--ease)}
+.xray-card:hover{transform:translateY(-4px);border-color:rgba(228,199,155,.35)}
+.xray-img{aspect-ratio:16/10;overflow:hidden;position:relative;background:#181B22}
+.xray-img img{width:100%;height:100%;object-fit:cover;transition:transform .8s var(--ease)}
+.xray-card:hover .xray-img img{transform:scale(1.04)}
+.xray-tag{position:absolute;top:14px;left:14px;padding:5px 11px;border-radius:999px;background:rgba(14,16,21,.84);backdrop-filter:blur(8px);border:1px solid rgba(228,199,155,.35);font-size:11px;font-weight:600;color:#E4C79B;letter-spacing:.04em}
+.xray-body{padding:24px 24px 26px;display:flex;flex-direction:column;gap:10px;flex:1}
+.xray-body h3{font-family:var(--serif);font-size:21px;line-height:1.35;color:#F7F5F0}
+.xray-body p{font-size:14px;line-height:1.68;color:var(--muted)}
+.xray-chk{margin-top:auto;padding-top:14px;border-top:1px solid rgba(255,255,255,.08);font-size:13px;color:#E4C79B;font-weight:500}
+
+/* TRUST 4-STEP */
+.trust4{background:var(--paper)}
+.t4-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:22px;margin-top:34px}
+.t4-card{background:#fff;border:1px solid var(--paper-line);border-radius:var(--r-lg);padding:28px;display:flex;flex-direction:column;gap:14px;box-shadow:0 12px 32px rgba(17,19,24,.04)}
+.t4-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.t4-num{font-family:var(--serif);font-size:13px;font-weight:700;color:#9A764A;letter-spacing:.12em}
+.t4-badge{font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;background:rgba(166,133,92,.12);color:#7E5F39}
+.t4-card h3{font-family:var(--serif);font-size:22px;line-height:1.35;color:var(--ink-dark)}
+.t4-card > p{font-size:14.5px;line-height:1.68;color:#4F535C}
+.est-sample{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:4px;border:1px solid var(--paper-line);border-radius:8px;overflow:hidden}
+.est-sample th,.est-sample td{padding:9px 10px;border-bottom:1px solid var(--paper-line);text-align:left}
+.est-sample th{background:#F6F3ED;color:#2E3138;font-weight:600}
+.est-sample td:last-child,.est-sample th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.est-sample tr:last-child td{border-bottom:0;font-weight:700;background:#FAF8F4}
+.t4-mock{background:#F7F5F0;border:1px solid var(--paper-line);border-radius:12px;padding:14px 16px;font-size:13px;line-height:1.65;color:#2E3138}
+.t4-mock b{display:block;font-size:12px;color:#8E6B40;margin-bottom:4px}
+.t4-list{list-style:none;padding:0;margin:0;display:grid;gap:7px;font-size:13.5px;color:#2E3138}
+.t4-list li::before{content:"✓ ";color:#9A764A;font-weight:700}
+
+/* PARTIAL & CERAMIC */
+.partial{background:var(--bg);color:var(--ink);border-top:1px solid rgba(255,255,255,.06)}
+.pt-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:24px;margin-top:34px;align-items:stretch}
+.pt-card{background:var(--bg-2);border:1px solid rgba(255,255,255,.09);border-radius:var(--r-lg);overflow:hidden;display:grid;grid-template-columns:1fr 1fr}
+.pt-card.pt-simple{grid-template-columns:1fr}
+.pt-pic{min-height:260px;overflow:hidden}
+.pt-pic img{width:100%;height:100%;object-fit:cover}
+.pt-body{padding:28px;display:flex;flex-direction:column;gap:12px;justify-content:center}
+.pt-k{font-size:11px;font-weight:600;letter-spacing:.12em;color:#E4C79B;text-transform:uppercase}
+.pt-body h3{font-family:var(--serif);font-size:23px;line-height:1.35;color:#F7F5F0}
+.pt-body p{font-size:14px;line-height:1.68;color:var(--muted)}
+.pt-pts{list-style:none;padding:0;margin:4px 0 8px;display:grid;gap:6px;font-size:13.5px;color:#DCD8CF}
+.pt-pts li::before{content:"· ";color:#E4C79B;font-weight:700}
+
+@media (max-width:960px){
+  .xray-grid,.t4-grid,.pt-grid,.pt-card{grid-template-columns:1fr}
+}
+
 </style>
 </head>
 <body>
@@ -797,9 +852,10 @@ body.modal-open{overflow:hidden}
   </a>
   <nav class="nav" aria-label="주요 섹션">
     <a href="#diagnose">3분 진단</a>
-    <a href="#journal">시공일기</a>
-    <a href="#inquiry">상담</a>
-    <a href="tel:010-4431-0323">전화</a>
+    <a href="#xray">X-RAY 공정</a>
+    <a href="#trust4">안심 4종</a>
+    <a href="#partial">상판·부분</a>
+    <a href="#inquiry">리포트 신청</a>
   </nav>
   <div class="hdr-right">
     <a class="hdr-tel" href="tel:010-4431-0323">
@@ -812,9 +868,10 @@ body.modal-open{overflow:hidden}
 
 <nav class="menu" id="menu" aria-label="모바일 메뉴">
   <a href="#diagnose">3분 진단 <em>01</em></a>
-  <a href="#journal">시공 일기 <em>02</em></a>
-  <a href="#inquiry">상담 신청 <em>03</em></a>
-  <a href="tel:010-4431-0323">전화 <em>04</em></a>
+  <a href="#xray">현장 소장 X-RAY <em>02</em></a>
+  <a href="#trust4">신뢰 4종 증거 <em>03</em></a>
+  <a href="#partial">세라믹 상판 · 부분 시공 <em>04</em></a>
+  <a href="#inquiry">무료 X-RAY 리포트 <em>05</em></a>
   <div class="menu-foot">010-4431-0323 · 평일 09:00 – 20:00</div>
 </nav>
 
@@ -830,17 +887,18 @@ body.modal-open{overflow:hidden}
       <span>HANSSEM RENEWHOUSE RD</span><b>·</b><span>15 YEARS SITE DIRECTOR</span>
     </div>
     <h1>
-      <span class="ln"><span>우리 집, 뜯기 전에</span></span>
-      <span class="ln"><span>3분만</span></span>
-      <span class="ln"><span>진단해 보세요.</span></span>
+      <span class="ln"><span>견적서 한 줄에</span></span>
+      <span class="ln"><span>수백만 원이</span></span>
+      <span class="ln"><span>숨습니다.</span></span>
     </h1>
     <p class="hero-sub">
-      15년 현장 소장이 <strong>열화상 카메라와 수분계로 먼저 보고</strong>, 한샘 리하우스 RD로 설계합니다.
-      다섯 질문이면 <strong>지금 먼저 볼 곳 3가지와 예상 범위</strong>를 바로 알려드립니다. 이름도 연락처도 필요 없습니다.
+      예쁜 사진만 보고 계약하면 추가금·사제 자재에 당합니다.
+      <strong>15년 현장 소장이 열화상·레이저 5종 장비로 먼저 검증</strong>하는 한샘 정품·숨은 공정 기준.
+      3분 진단으로 <strong>지금 먼저 볼 곳 3가지</strong>를 바로 확인하세요.
     </p>
     <div class="hero-cta">
       <a class="btn btn-gold" href="#diagnose">
-        3분 진단 시작
+        우리 집 무료 공정·견적 X-RAY 받기
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a>
       <a class="btn btn-ghost" href="tel:010-4431-0323">
@@ -866,8 +924,8 @@ body.modal-open{overflow:hidden}
 
 <div class="marquee" aria-hidden="true">
   <div class="marquee-track" id="mq">
-    <span>한샘 리하우스 RD</span><span>15년 현장 소장</span><span>열화상 · 수분계 무료진단</span><span>욕실 3중 방수</span><span>다중감리 3중 점검</span><span>3분 진단 · 이름 없이</span><span>시공 일기 공개</span><span>욕실 · 주방 · 주거</span>
-    <span>한샘 리하우스 RD</span><span>15년 현장 소장</span><span>열화상 · 수분계 무료진단</span><span>욕실 3중 방수</span><span>다중감리 3중 점검</span><span>3분 진단 · 이름 없이</span><span>시공 일기 공개</span><span>욕실 · 주방 · 주거</span>
+    <span>현장 소장 5종 X-RAY 진단</span><span>적산식 정품 견적 공개</span><span>한샘 본사 3자 전자계약</span><span>매일 저녁 카톡 공정 보고</span><span>세라믹 상판 부분 시공</span><span>욕실 3중 방수 · 드라이픽스</span><span>48시간 무료 리포트</span>
+    <span>현장 소장 5종 X-RAY 진단</span><span>적산식 정품 견적 공개</span><span>한샘 본사 3자 전자계약</span><span>매일 저녁 카톡 공정 보고</span><span>세라믹 상판 부분 시공</span><span>욕실 3중 방수 · 드라이픽스</span><span>48시간 무료 리포트</span>
   </div>
 </div>
 
@@ -985,12 +1043,153 @@ body.modal-open{overflow:hidden}
   </div>
 </div>
 
+
+<!-- ================= SITE DIRECTOR'S X-RAY ================= -->
+<section class="sec xray" id="xray">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <span class="sec-num reveal">02 — SITE DIRECTOR'S X-RAY</span>
+        <h2 class="big reveal" style="--i:1">보이지 않는 공정을<br>먼저 까발립니다.</h2>
+      </div>
+      <p class="lead reveal" style="--i:2">
+        인테리어 하자의 90%는 타일 뒤, 싱크대 밑, 창틀 틈에서 터집니다.
+        15년 현장 소장이 <strong>5종 정밀 장비</strong>로 숨은 문제부터 짚어내고 공사를 시작합니다.
+      </p>
+    </div>
+
+    <div class="xray-tools reveal">
+      <span class="xray-pill"><i></i>열화상 카메라 (단열·누수)</span>
+      <span class="xray-pill"><i></i>정밀 수분계 (결로·습기)</span>
+      <span class="xray-pill"><i></i>레이저 레벨기 (바닥 단차)</span>
+      <span class="xray-pill"><i></i>벽체 스캐너 (배관·철근)</span>
+      <span class="xray-pill"><i></i>분전반·배관 압력 체크</span>
+    </div>
+
+    <div class="xray-grid">
+      <article class="xray-card reveal">
+        <div class="xray-img">
+          <img src="assets/diary2-conduit-care.jpg" alt="수납장 내부 온수 분배기 및 배관 점검 현장" loading="lazy">
+          <span class="xray-tag">X-RAY 01 · 배관 · 누수</span>
+        </div>
+        <div class="xray-body">
+          <h3>수납장 안 온수 분배기·배관 녹 진단</h3>
+          <p>겉만 멀쩡해 보이는 구축 아파트도 싱크대 하부·분배기함을 열어보면 부식이나 미세 누수가 숨어 있습니다. 뜯기 전에 먼저 봅니다.</p>
+          <div class="xray-chk">✓ 누수 의심 시 선조치 후 마감</div>
+        </div>
+      </article>
+
+      <article class="xray-card reveal" style="--i:1">
+        <div class="xray-img">
+          <img src="assets/diary-bath-overview.jpg" alt="욕실 3중 방수 및 드라이픽스 타일 시공" loading="lazy">
+          <span class="xray-tag">X-RAY 02 · 방수 · 타일</span>
+        </div>
+        <div class="xray-body">
+          <h3>바닥 단차·3중 방수·드라이픽스 기준</h3>
+          <p>값싼 시멘트 떠붙임 대신 고강도 드라이픽스 압착과 3차 도막 방수를 원칙으로 합니다. 타일 들뜸과 아랫집 누수 걱정을 끊습니다.</p>
+          <div class="xray-chk">✓ 방수 3차 공정 사진 매일 전송</div>
+        </div>
+      </article>
+
+      <article class="xray-card reveal" style="--i:2">
+        <div class="xray-img">
+          <img src="assets/craft-inspection.jpg" alt="창호 TPS 간봉 및 기밀 단열 시공 점검" loading="lazy">
+          <span class="xray-tag">X-RAY 03 · 창호 · 단열</span>
+        </div>
+        <div class="xray-body">
+          <h3>창호 TPS 간봉·기밀 단열 시공</h3>
+          <p>창호 등급만 좋고 우레탄 폼·실리콘 기밀이 허술하면 겨울에 결로가 생깁니다. 열화상 카메라로 시공 전후 열 손실을 검증합니다.</p>
+          <div class="xray-chk">✓ 한샘 정품 창호 · 본사 바코드 확인</div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 4-STEP TRUST SYSTEM ================= -->
+<section class="sec on-light trust4" id="trust4">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <span class="sec-num reveal">03 — 4-STEP TRUST SYSTEM</span>
+        <h2 class="big reveal" style="--i:1">불안을 지우는<br>4종 안심 증거.</h2>
+      </div>
+      <p class="lead reveal" style="--i:2">
+        전국 상위 1% 대리점들이 계약을 따내는 비결은 예쁜 사진이 아니라 <strong>투명한 기준</strong>입니다.
+        한샘 노바 컴퍼니는 4가지를 계약 전부터 공개합니다.
+      </p>
+    </div>
+
+    <div class="t4-grid">
+      <article class="t4-card reveal">
+        <div class="t4-top">
+          <span class="t4-num">EVIDENCE 01</span>
+          <span class="t4-badge">'1식' 뭉뚱그림 없음</span>
+        </div>
+        <h3>적산식 정품 견적서 공개</h3>
+        <p>‘욕실 공사 1식 500만 원’ 같은 깜깜이 견적 대신, 제품 코드·규격·수량·시공비를 줄 단위로 풀어드립니다.</p>
+        <table class="est-sample" aria-label="적산식 견적서 예시">
+          <thead>
+            <tr><th>품목 · 규격 (예시)</th><th>수량</th><th>표준 단가</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>한샘 휴판넬 · 휴플로어 패키지 (코드명시)</td><td>1 SET</td><td>정품가 공개</td></tr>
+            <tr><td>3중 도막 방수 · 드라이픽스 압착 자재</td><td>18㎡</td><td>실측 산출</td></tr>
+            <tr><td>폐기물 반출 · 보양 · 철거 인건비</td><td>실비</td><td>사전 확정</td></tr>
+          </tbody>
+        </table>
+      </article>
+
+      <article class="t4-card reveal" style="--i:1">
+        <div class="t4-top">
+          <span class="t4-num">EVIDENCE 02</span>
+          <span class="t4-badge">본사 보증</span>
+        </div>
+        <h3>한샘 3자 전자계약 &amp; 1년 직시공 AS</h3>
+        <p>개인 간 구두 계약이나 사제 자재 섞기를 원천 차단합니다. 한샘 본사 전자계약 시스템으로 정품 자재와 AS 책임을 동시에 보장받습니다.</p>
+        <ul class="t4-list">
+          <li>고객 · 한샘 본사 · 대리점 3자 전자계약 체결</li>
+          <li>한샘 정품 바코드·출고 내역 투명 확인</li>
+          <li>준공 후 본사 기준 1년 무상 AS 체계</li>
+        </ul>
+      </article>
+
+      <article class="t4-card reveal">
+        <div class="t4-top">
+          <span class="t4-num">EVIDENCE 03</span>
+          <span class="t4-badge">매일 저녁 6시</span>
+        </div>
+        <h3>카톡 일일 현장 공정 보고</h3>
+        <p>현장에 못 오셔도 불안하지 않도록, 그날 끝낸 공정 사진과 소장 체크 코멘트, 내일 작업 예고를 매일 저녁 카톡으로 보내드립니다.</p>
+        <div class="t4-mock">
+          <b>[일일 보고 예시] 3일차 · 욕실 2차 방수 완료</b>
+          “오늘 코너 부직포 보강 + 2차 도막 방수 마쳤습니다. 내일 양생 확인 후 타일 작업 들어갑니다. (현장 사진 4장 첨부)”
+        </div>
+      </article>
+
+      <article class="t4-card reveal" style="--i:1">
+        <div class="t4-top">
+          <span class="t4-num">EVIDENCE 04</span>
+          <span class="t4-badge">끝까지 책임</span>
+        </div>
+        <h3>준공 하자 체크리스트 &amp; 인수인계</h3>
+        <p>잔금 받고 끝나는 공사가 아닙니다. 수전 수압, 문틀 수직, 배수 기울기, 실리콘 마감까지 체크리스트를 함께 짚고 넘깁니다.</p>
+        <ul class="t4-list">
+          <li>레이저 레벨·수전·배수구 최종 동행 점검</li>
+          <li>설비·분전반·자재 스펙 인수인계서 전달</li>
+          <li>입주 후 1개월·1년 정기 안부 체크</li>
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
 <!-- ================= BEFORE / AFTER ================= -->
 <section class="transform" id="transform">
   <div class="wrap">
     <div class="ba-head">
       <div>
-        <span class="sec-num reveal">02 — TRANSFORMATION</span>
+        <span class="sec-num reveal">04 — TRANSFORMATION</span>
         <h2 class="reveal" style="--i:1">손으로 직접<br>밀어 보세요.</h2>
       </div>
       <p class="reveal" style="--i:2">
@@ -1021,7 +1220,7 @@ body.modal-open{overflow:hidden}
   <div class="wrap">
     <div class="sec-head">
       <div>
-        <span class="sec-num reveal">03 — JOURNAL</span>
+        <span class="sec-num reveal">05 — JOURNAL</span>
         <h2 class="big reveal" style="--i:1">시공 일기 ·<br>케이스 리포트.</h2>
       </div>
       <p class="lead reveal" style="--i:2">
@@ -1101,13 +1300,60 @@ body.modal-open{overflow:hidden}
   </div>
 </section>
 
+
+<!-- ================= PARTIAL & CERAMIC ================= -->
+<section class="sec partial" id="partial">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <span class="sec-num reveal">06 — PARTIAL &amp; CERAMIC</span>
+        <h2 class="big reveal" style="--i:1">전체 공사가 부담스럽다면<br>상판·욕실만 바꿔도 됩니다.</h2>
+      </div>
+      <p class="lead reveal" style="--i:2">
+        한샘 리하우스 전체 리모델링뿐 아니라, <strong>세라믹 주방 상판 단독 교체</strong>와 <strong>욕실 부분 리모델링</strong>도 현장 소장이 직접 실측해 드립니다.
+      </p>
+    </div>
+
+    <div class="pt-grid">
+      <article class="pt-card reveal">
+        <div class="pt-pic">
+          <img src="assets/ceramic-island.jpg" alt="고급 세라믹 주방 아일랜드 상판 시공 사례" loading="lazy">
+        </div>
+        <div class="pt-body">
+          <span class="pt-k">CERAMIC WORKTOP</span>
+          <h3>세라믹 주방 상판 교체</h3>
+          <p>기존 싱크대 하부장은 그대로 두고, 얼룩·열·스크래치에 강한 프리미엄 세라믹 상판과 언더볼만 바꿔 주방 분위기를 바꿉니다.</p>
+          <ul class="pt-pts">
+            <li>안쪽 기준 정밀 실측 · 공장 CNC 가공</li>
+            <li>사선·벽 틀어짐 구간 오차 없는 맞춤 시공</li>
+          </ul>
+          <a class="btn btn-gold" href="#inquiry" data-pick="주방·부엌" data-memo="세라믹 주방 상판 단독 교체 실측·견적 X-RAY 리포트 요청합니다.">상판 교체 리포트 받기</a>
+        </div>
+      </article>
+
+      <article class="pt-card pt-simple reveal" style="--i:1">
+        <div class="pt-body">
+          <span class="pt-k">BATHROOM &amp; PARTIAL</span>
+          <h3>욕실 · 부분 시공 3중 방수 패키지</h3>
+          <p>곰팡이·누수·노후 타일 때문에 당장 급한 욕실 1칸이나 중문·수납장 부분 시공도 적산식 정품 견적 그대로 진행합니다.</p>
+          <ul class="pt-pts">
+            <li>한샘 바스(휴판넬·휴플로어) 또는 600각 포세린 타일</li>
+            <li>3중 방수 · 드라이픽스 · 매일 카톡 보고 동일 적용</li>
+          </ul>
+          <a class="btn btn-ghost" href="#inquiry" data-pick="욕실" data-memo="욕실 부분 시공 X-RAY 리포트 요청합니다.">욕실 리포트 받기</a>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
 <!-- ================= INQUIRY ================= -->
 <section class="sec on-light inquiry" id="inquiry">
   <div class="wrap">
     <div class="sec-head">
       <div>
-        <span class="sec-num reveal">04 — INQUIRY</span>
-        <h2 class="big reveal" style="--i:1">신청서 한 장,<br>사진 세 장.</h2>
+        <span class="sec-num reveal">07 — FREE X-RAY REPORT</span>
+        <h2 class="big reveal" style="--i:1">48시간 무료<br>현장 X-RAY 리포트.</h2>
       </div>
       <p class="lead reveal" style="--i:2">
         필수는 <strong>이름과 연락처</strong>뿐입니다. 나머지는 아는 만큼만 적어 주세요.
@@ -1117,7 +1363,7 @@ body.modal-open{overflow:hidden}
 
     <ol class="inq-flow reveal">
       <li><b>01</b><span><strong>접수</strong>신청서가 제 메일로 바로 들어옵니다. 평일 24시간 안에 확인 답을 드립니다.</span></li>
-      <li><b>02</b><span><strong>영업일 48시간 안에 AI 연출 시안 + 예상 범위</strong>그 평수에서 해 본 배치와 자재로 만들어 보냅니다. AI 연출 이미지이며 실제 시공 사진은 아닙니다.</span></li>
+      <li><b>02</b><span><strong>영업일 48시간 안에 무료 X-RAY 리포트 + 3D 시안</strong>도면이나 사진 3장을 보고 소장이 직접 주의 공정·적산 예상 범위를 짚어 보냅니다.</span></li>
       <li><b>03</b><span><strong>실측</strong>시안을 보고 결정하시면 실측 일정을 잡습니다. 계약 여부는 그다음에 정하시면 됩니다.</span></li>
     </ol>
 
@@ -2361,5 +2607,18 @@ body.modal-open{overflow:hidden}
 })();
 </script>
 
+<script>
+  document.querySelectorAll('[data-pick]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var sp = btn.getAttribute('data-pick');
+      var memo = btn.getAttribute('data-memo');
+      document.querySelectorAll('input[name="공간"]').forEach(function(r){
+        if(r.value === sp) r.checked = true;
+      });
+      var tx = document.getElementById('f-memo');
+      if(tx && !tx.value.trim() && memo) tx.value = memo;
+    });
+  });
+</script>
 </body>
 </html>
