@@ -1214,6 +1214,57 @@ body{word-break:keep-all}
 .vid-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin-top:auto;padding-top:10px;border-top:1px solid rgba(255,255,255,.09);font-size:11.5px;color:rgba(241,238,232,.45)}
 .vid-meta a{color:var(--gold-lt);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 .vid-meta a:hover{color:#FFFCF5}
+
+/* ---------- V5 · 견적 비교 3가지 기준표 · 1초 신청 (#compare-guide) ---------- */
+.cg{position:relative;overflow:hidden;background:linear-gradient(180deg,#0B0C0E 0%,#121417 100%);color:var(--tx-d);padding:clamp(60px,7.5vw,112px) 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.cg::before{content:"";position:absolute;right:-14%;top:-46%;width:72vw;height:72vw;max-width:920px;max-height:920px;background:radial-gradient(circle,rgba(200,169,126,.16),transparent 62%);pointer-events:none}
+.cg-in{position:relative;display:flex;flex-direction:column;gap:20px}
+.cg-copy{display:contents}
+.cg-card{order:4}
+.cg-list{order:5;margin-top:4px}
+@media(min-width:960px){
+  .cg-in{display:grid;grid-template-columns:1.08fr .92fr;gap:clamp(28px,4vw,60px);align-items:center}
+  .cg-copy{display:block}
+  .cg-card,.cg-list{order:0}
+  .cg-list{margin-top:clamp(20px,2.6vw,30px)}
+}
+.cg h2{font-family:var(--serif);font-weight:400;font-size:clamp(28px,3.6vw,50px);line-height:1.25;letter-spacing:-.025em;margin-top:16px;color:#F1EEE8;text-wrap:balance}
+.cg h2 em{font-style:normal;color:var(--gold-lt)}
+.cg-lead{margin-top:18px;max-width:56ch;font-size:clamp(13.5px,1.2vw,15.5px);line-height:1.9;color:rgba(241,238,232,.68);word-break:keep-all}
+.cg-list{border-top:1px solid rgba(255,255,255,.14)}
+.cg-list li{display:grid;grid-template-columns:44px 1fr;gap:14px;align-items:start;padding:15px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+.cg-n{font-family:var(--serif);font-size:clamp(19px,1.9vw,25px);line-height:1.25;color:var(--gold-lt);opacity:.9}
+.cg-list b{display:block;font-size:clamp(14.5px,1.28vw,17px);font-weight:600;line-height:1.55;letter-spacing:-.01em;color:#F1EEE8;word-break:keep-all}
+.cg-list div span{display:block;margin-top:3px;font-size:12.8px;line-height:1.75;color:rgba(241,238,232,.58);word-break:keep-all}
+.cg-card{position:relative;border:1px solid rgba(200,169,126,.5);background:linear-gradient(155deg,rgba(200,169,126,.15),rgba(255,255,255,.025) 52%);padding:clamp(22px,2.8vw,34px);border-radius:2px}
+.cg-tag{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.04em;color:#0E0F11;background:var(--gold-lt);padding:4px 10px;border-radius:999px}
+.cg-card h3{margin-top:14px;font-family:var(--serif);font-weight:500;font-size:clamp(20px,2vw,26px);line-height:1.42;letter-spacing:-.015em;color:#F4F1EB;word-break:keep-all}
+.cg-desc{margin-top:10px;font-size:13px;line-height:1.8;color:rgba(241,238,232,.64);word-break:keep-all}
+.cg-preview{margin-top:16px;padding:12px 14px;border:1px dashed rgba(200,169,126,.45);background:rgba(0,0,0,.22);border-radius:2px}
+.cg-preview b{display:block;font-size:10.5px;letter-spacing:.08em;color:var(--gold-lt);font-weight:600}
+.cg-preview span{display:block;margin-top:4px;font-size:12.5px;line-height:1.7;color:rgba(241,238,232,.82);word-break:keep-all}
+.cg-actions{display:grid;gap:10px;margin-top:16px}
+.cg-btn{width:100%;height:58px;font-size:15px;font-weight:600;letter-spacing:-.01em}
+.cg-btn svg{width:17px;height:17px}
+.cg-fine{margin-top:14px;font-size:11.5px;line-height:1.7;color:rgba(241,238,232,.48);word-break:keep-all}
+@media(max-width:959px){
+  .cg{padding:34px 0 46px}
+  .cg-in{gap:14px}
+  .cg h2{margin-top:8px}
+  .cg-lead{margin-top:0}
+}
+@media(max-width:560px){
+  .cg-btn{height:54px;font-size:14.5px}
+  .cg-list li{grid-template-columns:34px 1fr;gap:10px}
+}
+
+/* 히어로 첫 화면 안내 카드 (견적 비교 기준표로 이어지는 입구) */
+.hero-cg{position:absolute;right:var(--pad-x);top:118px;display:none;width:288px;padding:18px 20px 16px;border:1px solid rgba(200,169,126,.55);border-radius:2px;background:rgba(14,15,17,.62);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);transition:transform .4s var(--ease),border-color .4s,background .4s}
+@media(min-width:1180px){.hero-cg{display:block}}
+.hero-cg:hover{transform:translateY(-4px);border-color:var(--gold-lt);background:rgba(14,15,17,.8)}
+.hero-cg-k{display:block;font-size:10.5px;letter-spacing:.08em;color:var(--gold-lt)}
+.hero-cg b{display:block;margin-top:6px;font-family:var(--serif);font-weight:500;font-size:19px;line-height:1.42;color:#F1EEE8;letter-spacing:-.01em;word-break:keep-all}
+.hero-cg em{display:inline-flex;align-items:center;gap:6px;margin-top:12px;font-style:normal;font-size:12.5px;font-weight:600;color:#0E0F11;background:var(--gold);padding:6px 13px;border-radius:999px}
 </style>
 </head>
 <body>
@@ -1323,6 +1374,11 @@ body{word-break:keep-all}
       <div><b><span class="cnt" data-to="3">3</span>차</b><span>욕실 방수</span></div>
       <div><b><span class="cnt" data-to="3">3</span>곳</b><span>상담 거점</span></div>
     </div>
+    <a class="hero-cg" href="#compare-guide" aria-label="타사 견적 비교 3가지 기준표 · 1초 받기 로 이동">
+      <span class="hero-cg-k">전시장 카드 · 견적 비교</span>
+      <b>타사 견적 비교<br>3가지 기준표</b>
+      <em>1초 받기 →</em>
+    </a>
   </div>
   <div class="scroll-cue" aria-hidden="true">
     <span>아래로</span>
@@ -1336,6 +1392,49 @@ body{word-break:keep-all}
     <span>한샘 리하우스 디자이너</span><span>현장 소장 15년</span><span>열화상 · 수분계 무료진단</span><span>욕실 3차 방수</span><span>다중감리 3중 점검</span><span>욕실 · 주방 · 수납 · 전체</span><span>이지바스 3 · 5 · 7</span><span>밀란 · 유로 · 키친바흐</span>
   </div>
 </div>
+
+<!-- ================= 견적 비교 3가지 기준표 · 1초 신청 ================= -->
+<section class="sec cg" id="compare-guide" aria-labelledby="cgTitle">
+  <div class="wrap cg-in">
+    <div class="cg-copy">
+      <span class="eyebrow reveal">견적 비교 기준표</span>
+      <h2 class="reveal" id="cgTitle" style="--i:1">타사 견적 비교<br><em>3가지 기준표 · 1초 받기</em></h2>
+      <p class="cg-lead reveal" style="--i:2">다른 곳에서 견적 받으실 때 이 3가지만 꼭 물어보세요. 전시장에서 건네드린 카드와 같은 내용을 문자나 카카오톡으로 보내드립니다.</p>
+      <ol class="cg-list reveal" style="--i:3">
+        <li>
+          <span class="cg-n">01</span>
+          <div><b>철거·방수·보양 비용이 포함인가요, 별도인가요?</b><span>싼 견적은 대개 철거·폐기물·방수·보양이 빠져 있습니다. 포함인지 먼저 확인하세요.</span></div>
+        </li>
+        <li>
+          <span class="cg-n">02</span>
+          <div><b>자재 등급과 두께가 견적서에 정확히 적혀 있나요?</b><span>이름이 같아도 등급과 두께에 따라 금액과 오래가는 기간이 달라집니다.</span></div>
+        </li>
+        <li>
+          <span class="cg-n">03</span>
+          <div><b>공사 후 하자 보수와 책임 감리는 누가 맡나요?</b><span>시공한 곳과 확인하는 곳이 견적서에 적혀 있어야 합니다.</span></div>
+        </li>
+      </ol>
+    </div>
+
+    <div class="cg-card reveal" style="--i:2">
+      <span class="cg-tag">1초 신청</span>
+      <h3>기준표를 문자나 카카오톡으로<br>바로 보내드립니다.</h3>
+      <p class="cg-desc">아래 버튼을 누르면 보낼 문자가 미리 적힌 채로 문자 앱이나 카카오톡 대화방이 열립니다. 그대로 보내 주시면 됩니다.</p>
+      <p class="cg-preview"><b>보낼 문구</b><span>[한샘 노바] 전시장에서 안내받은 견적 비교 기준표 신청합니다.</span></p>
+      <div class="cg-actions">
+        <a class="btn btn-gold cg-btn" id="cgSms" data-cg-sms href="sms:010-4431-0323?body=%5B%ED%95%9C%EC%83%98%20%EB%85%B8%EB%B0%94%5D%20%EC%A0%84%EC%8B%9C%EC%9E%A5%EC%97%90%EC%84%9C%20%EC%95%88%EB%82%B4%EB%B0%9B%EC%9D%80%20%EA%B2%AC%EC%A0%81%20%EB%B9%84%EA%B5%90%20%EA%B8%B0%EC%A4%80%ED%91%9C%20%EC%8B%A0%EC%B2%AD%ED%95%A9%EB%8B%88%EB%8B%A4.">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12Z"/></svg>
+          문자 바로 보내기
+        </a>
+        <a class="btn btn-kakao cg-btn" href="https://pf.kakao.com/_gUsiX/chat" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12Z"/></svg>
+          카카오톡으로 바로 받기
+        </a>
+      </div>
+      <p class="cg-fine">컴퓨터에서는 010-4431-0323으로 문자 주시면 같은 기준표를 보내드립니다.</p>
+    </div>
+  </div>
+</section>
 
 <!-- ================= INTRO ================= -->
 <section class="sec on-light intro" id="about">
@@ -3524,6 +3623,24 @@ body{word-break:keep-all}
       media.appendChild(frame);
       btn.style.display = "none";
     });
+  });
+})();
+</script>
+
+<script>
+/* 견적 비교 기준표 — 문자 바로 보내기 (아이폰 &body= · 안드로이드 ?body= 호환) */
+(function(){
+  "use strict";
+  var TEL = "010-4431-0323";
+  var BODY = "[한샘 노바] 전시장에서 안내받은 견적 비교 기준표 신청합니다.";
+  var links = document.querySelectorAll("[data-cg-sms]");
+  if(!links.length) return;
+  var ua = navigator.userAgent || "";
+  var isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var href = "sms:" + TEL + (isIOS ? "&body=" : "?body=") + encodeURIComponent(BODY);
+  Array.prototype.forEach.call(links, function(a){
+    a.setAttribute("href", href);
+    a.addEventListener("click", function(){ a.setAttribute("href", href); });
   });
 })();
 </script>
