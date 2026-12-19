@@ -3065,6 +3065,7 @@ body{word-break:keep-all}
 
   function render() {
     var sp = SP[st.space];
+    if (gradeHint) gradeHint.textContent = "이 공사에서는 " + GTXT[st.grade] + " = " + sp.gn[st.grade] + " (" + sp.gd[st.grade] + ")";
     var dur = sp.dur[st.scale] || sp.dur.ess || "";
     if (sp.scale) { dur = sp.dur[st.scale]; } else { dur = sp.dur[st.grade]; }
 
