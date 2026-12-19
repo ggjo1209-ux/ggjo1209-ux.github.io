@@ -1,7 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /demo/
 
 Sitemap: https://ggjo1209-ux.github.io/sitemap.xml
-
-User-agent: *
-Disallow: /demo/
