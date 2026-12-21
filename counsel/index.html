@@ -511,7 +511,6 @@ details.panel-details > summary small{font-weight:500; color:var(--sub); font-si
       <span class="count" id="scopeCount"></span>
     </div>
     <div class="scope-grid" id="scopeGrid" role="group" aria-label="공사 범위 열여섯 가지"></div>
-    <div class="photo-panel" id="scopePhotos" hidden></div>
     <p class="mini-note">‘견적 반영’ 공사는 3단계에서 평형·치수를 정한 뒤 4단계 상세 옵션과 5단계 비교 견적에 금액이 계산돼요. ‘상담 확인’ 공사는 현장 실측 때 상태를 보고 금액을 정해요.</p>
     <div class="pnav">
       <button type="button" class="btn" data-step="1">← 1단계</button>
@@ -1495,9 +1494,10 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     });
     $('scopeGrid').innerHTML = html;
     $('scopeCount').textContent = (allMode() ? '전체 16공종 선택' : state.scope.length + '개 선택');
-    renderScopePhotos();
   }
   function renderScopePhotos(){
+    var box0 = $('scopePhotos'); if (box0){ box0.hidden = true; box0.innerHTML = ''; }
+    return;
     var id = state.focusScope;
     if (!id || state.scope.indexOf(id) < 0){ for (var i = 0; i < state.scope.length; i++){ var s0 = SMAP[state.scope[i]]; if (s0 && s0.photos && s0.photos.length){ id = state.scope[i]; break; } } }
     var s2 = id ? SMAP[id] : null;
