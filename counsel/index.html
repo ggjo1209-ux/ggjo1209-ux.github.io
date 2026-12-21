@@ -523,7 +523,7 @@ details.panel-details > summary small{font-weight:500; color:var(--sub); font-si
     <div class="phead">
       <span class="pno">3단계</span>
       <h2>현장과 평형을 알려 주세요</h2>
-      <p>아파트 이름·동·호와 평형을 적고, 도면 사진이 있으면 올려 주세요. 아래 치수 칸에 벽 길이와 문 위치 등을 적으면 그 치수로 금액이 계산돼요.</p>
+      <p>지역과 아파트 이름을 적고, 고객께 평형을 확인해 아래에서 고르세요. 도면 사진이 있으면 올려 주세요. 아래 치수 칸에 벽 길이와 문 위치 등을 적으면 그 치수로 금액이 계산돼요.</p>
     </div>
 
     <div class="notice" id="planLimitNotice">
@@ -531,11 +531,10 @@ details.panel-details > summary small{font-weight:500; color:var(--sub); font-si
     </div>
 
     <div class="card">
-      <h3>현장 정보 <small>아파트 이름·동·호는 입력 칸에만 적어요</small></h3>
-      <div class="frow three">
+      <h3>현장 정보 <small>지역과 아파트 이름만 적어요</small></h3>
+      <div class="frow">
+        <div class="field"><label for="siteRegion">지역 (시·구·동)</label><input type="text" id="siteRegion" placeholder="직접 입력" autocomplete="off" value=""></div>
         <div class="field"><label for="aptName">아파트 이름</label><input type="text" id="aptName" placeholder="직접 입력" autocomplete="off" value=""></div>
-        <div class="field"><label for="dong">동</label><input type="text" id="dong" placeholder="직접 입력" autocomplete="off" value=""></div>
-        <div class="field"><label for="ho">호</label><input type="text" id="ho" placeholder="직접 입력" autocomplete="off" value=""></div>
       </div>
     </div>
 
@@ -790,8 +789,8 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     return {
       step: 1, mood: null, grade: 2, view: 'owner',
       scope: DATA.defaultScope.slice(), all: false, focusScope: null, openScopes: [],
-      mode: 'drawing', preset: p.id,
-      site: { apt: '', dong: '', ho: '' },
+      mode: 'drawing', preset: p.id, presetChosen: false,
+      site: { region: '', apt: '' },
       area: p.area, kLen: p.kLen, shape: p.shape,
       bathCount: p.bathCount, bathLayout: p.bathLayout,
       bathLw: p.bathLw, bathLd: p.bathLd, bathMw: p.bathMw, bathMd: p.bathMd,
@@ -1544,6 +1543,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
   function applyPreset(id){
     var p = presetById(id);
     state.preset = p.id;
+    state.presetChosen = true;
     state.area = p.area; state.kLen = p.kLen; state.shape = p.shape;
     state.bathCount = p.bathCount; state.bathLayout = p.bathLayout;
     state.bathLw = p.bathLw; state.bathLd = p.bathLd; state.bathMw = p.bathMw; state.bathMd = p.bathMd;
@@ -1586,8 +1586,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
   function renderStep3(){
     /* 현장 입력값 */
     $('aptName').value = state.site.apt || '';
-    $('dong').value = state.site.dong || '';
-    $('ho').value = state.site.ho || '';
+    var srEl = $('siteRegion'); if (srEl) srEl.value = state.site.region || '';
     /* 기준 방식 */
     var modes = [['drawing', '도면·치수 기준', '평형·치수까지 반영'], ['area', '평수 간편 기준', '전용 평수로 빠르게']];
     var mh = '';
@@ -1599,11 +1598,11 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     /* 평형 프리셋 */
     var ph = '';
     DATA.presets.forEach(function(p){
-      var on = state.preset === p.id && state.mode === 'drawing';
+      var on = state.presetChosen && state.preset === p.id && state.mode === 'drawing';
       ph += '<button type="button" class="pill' + (on ? ' on' : '') + '" data-act="preset" data-preset="' + p.id + '" aria-pressed="' + on + '">'
         + '<b>' + esc(p.label) + '</b><small>' + esc(p.band) + ' · 전용 ' + p.area + '평</small></button>';
     });
-    if (state.preset === 'custom') ph += '<button type="button" class="pill on" aria-pressed="true"><b>직접 수정</b><small>치수를 직접 바꿈</small></button>';
+    if (state.presetChosen && state.preset === 'custom') ph += '<button type="button" class="pill on" aria-pressed="true"><b>직접 수정</b><small>치수를 직접 바꿈</small></button>';
     $('presetPills').innerHTML = ph;
     $('areaVal').textContent = state.area + '평';
 
@@ -1622,9 +1621,14 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       $('planWrap').innerHTML = '<img class="plan-photo" id="planPhotoImg" src="' + state.planPhoto + '" alt="올린 도면 사진">';
     } else {
       $('planTitle').childNodes[0].nodeValue = '평형 기준 도면 ';
-      var pp = presetById(state.preset);
-      $('planName').textContent = (state.preset === 'custom' ? '직접 수정' : pp.label + ' · 전용 ' + pp.area + '평');
-      $('planWrap').innerHTML = PLANS[planKey] || '';
+      if (!state.presetChosen){
+        $('planName').textContent = '평형을 골라 주세요';
+        $('planWrap').innerHTML = '<p class="plan-note">고객께 여쭌 평형을 위에서 눌러 주세요. 누르면 표준 치수와 도면이 함께 들어갑니다.</p>';
+      } else {
+        var pp = presetById(state.preset);
+        $('planName').textContent = (state.preset === 'custom' ? '직접 수정' : pp.label + ' · 전용 ' + pp.area + '평');
+        $('planWrap').innerHTML = PLANS[planKey] || '';
+      }
     }
     /* 치수 요약 */
     var items = [
@@ -2917,6 +2921,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     var t = e.target;
     if (!t) return;
     if (t.id === 'aptName'){ state.site.apt = t.value; saveState(); return; }
+    if (t.id === 'siteRegion'){ state.site.region = t.value; saveState(); return; }
     if (t.id === 'dong'){ state.site.dong = t.value; saveState(); return; }
     if (t.id === 'ho'){ state.site.ho = t.value; saveState(); return; }
     if (t.id === 'doorPos'){ state.doorPos = t.value; saveState(); return; }
