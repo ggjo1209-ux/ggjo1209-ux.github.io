@@ -1605,7 +1605,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     var srEl = $('siteRegion'); if (srEl) srEl.value = state.site.region || '';
     renderSiteLinks();
     /* 기준 방식 */
-    var modes = [['drawing', '도면·치수 기준', '평형·치수까지 반영'], ['area', '평수 간편 기준', '전용 평수로 빠르게']];
+    var modes = [['area', '평수 간편 기준', '전용 평수로만 빠르게 계산']];
     var mh = '';
     modes.forEach(function(m){
       var on = state.mode === m[0];
@@ -2736,7 +2736,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     if (state.step === 3) renderStep3(); else if (state.step === 4) renderStep4(); else if (state.step === 5) renderStep5();
   }
   function setMode(m){
-    state.mode = m === 'area' ? 'area' : 'drawing';
+    state.mode = (m === 'area' && state.mode !== 'area') ? 'area' : 'drawing';
     clearOverride(); saveState();
     renderStep3();
   }
