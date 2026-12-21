@@ -175,7 +175,7 @@ main{max-width:1240px; margin:0 auto; padding:12px 12px 24px}
 .frow{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px}
 .frow.three{grid-template-columns:1fr 1fr 0.8fr}
   .site-links{margin-top:10px; display:flex; flex-wrap:wrap; gap:8px}
-  .site-links a{flex:1 1 100%; text-align:center; text-decoration:none; padding:11px 10px; border-radius:12px; background:var(--card); border:1px solid var(--line); color:var(--text); font-size:13.5px; font-weight:700}
+  .site-links a{flex:1 1 46%; text-align:center; text-decoration:none; padding:11px 10px; border-radius:12px; background:var(--card); border:1px solid var(--line); color:var(--text); font-size:13.5px; font-weight:700}
   .site-links a:active{background:var(--chip)}
 .num-in.sm{min-height:40px; font-size:13.5px; padding:5px 8px; text-align:right; width:82px; flex:none}
 .chipwrap{display:flex; flex-wrap:wrap; gap:5px}
@@ -1596,7 +1596,9 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     }
     var encApt = encodeURIComponent(state.site.apt.replace(/\s+/g, ''));
     var encQ = encodeURIComponent(q + ' 아파트 평면도');
-    box.innerHTML = '<a href="https://search.naver.com/search.naver?query=' + encQ + '" target="_blank" rel="noopener">도면·평면도 검색</a>';
+    var encPhoto = encodeURIComponent(q + ' 아파트 인테리어 사진');
+    box.innerHTML = '<a href="https://search.naver.com/search.naver?query=' + encQ + '" target="_blank" rel="noopener">도면·평면도 검색</a>'
+      + '<a href="https://search.naver.com/search.naver?where=image&query=' + encPhoto + '" target="_blank" rel="noopener">단지 내부·시공 사진 보기</a>';
   }
   function renderStep3(){
     /* 현장 입력값 */
