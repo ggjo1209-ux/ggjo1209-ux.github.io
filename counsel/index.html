@@ -174,6 +174,9 @@ main{max-width:1240px; margin:0 auto; padding:12px 12px 24px}
 .field input::placeholder, .num-in::placeholder{color:#A2A6AD}
 .frow{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px}
 .frow.three{grid-template-columns:1fr 1fr 0.8fr}
+  .site-links{margin-top:10px; display:flex; flex-wrap:wrap; gap:8px}
+  .site-links a{flex:1 1 46%; text-align:center; text-decoration:none; padding:11px 10px; border-radius:12px; background:var(--card); border:1px solid var(--line); color:var(--text); font-size:13.5px; font-weight:700}
+  .site-links a:active{background:var(--chip)}
 .num-in.sm{min-height:40px; font-size:13.5px; padding:5px 8px; text-align:right; width:82px; flex:none}
 .chipwrap{display:flex; flex-wrap:wrap; gap:5px}
 .chip{appearance:none; border:1.5px solid var(--line); background:var(--card); border-radius:999px; min-height:42px; padding:5px 11px; font-size:12.5px; font-weight:700; line-height:1.25; text-align:left; color:var(--ink)}
@@ -536,6 +539,7 @@ details.panel-details > summary small{font-weight:500; color:var(--sub); font-si
         <div class="field"><label for="siteRegion">지역 (시·구·동)</label><input type="text" id="siteRegion" placeholder="직접 입력" autocomplete="off" value=""></div>
         <div class="field"><label for="aptName">아파트 이름</label><input type="text" id="aptName" placeholder="직접 입력" autocomplete="off" value=""></div>
       </div>
+      <div class="site-links" id="siteLinks"></div>
     </div>
 
     <div class="card">
@@ -1583,10 +1587,23 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       + '<button type="button" data-act="dim" data-key="' + esc(key) + '" data-d="1" aria-label="' + esc(label) + ' 늘리기">＋</button></div>';
   }
 
+  function renderSiteLinks(){
+    var box = $('siteLinks'); if (!box) return;
+    var q = ((state.site.region || '') + ' ' + (state.site.apt || '')).replace(/\s+/g, ' ').trim();
+    if (!state.site.apt){
+      box.innerHTML = '<span class="hint" style="font-size:12.5px; color:var(--sub)">아파트 이름을 적으면 도면·단지를 바로 찾아볼 수 있어요.</span>';
+      return;
+    }
+    var encApt = encodeURIComponent(state.site.apt.replace(/\s+/g, ''));
+    var encQ = encodeURIComponent(q + ' 아파트 평면도');
+    box.innerHTML = '<a href="https://m.land.naver.com/search/result/' + encApt + '" target="_blank" rel="noopener">네이버 부동산 단지 보기</a>'
+      + '<a href="https://search.naver.com/search.naver?query=' + encQ + '" target="_blank" rel="noopener">도면·평면도 검색</a>';
+  }
   function renderStep3(){
     /* 현장 입력값 */
     $('aptName').value = state.site.apt || '';
     var srEl = $('siteRegion'); if (srEl) srEl.value = state.site.region || '';
+    renderSiteLinks();
     /* 기준 방식 */
     var modes = [['drawing', '도면·치수 기준', '평형·치수까지 반영'], ['area', '평수 간편 기준', '전용 평수로 빠르게']];
     var mh = '';
@@ -2920,8 +2937,8 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
   function handleInput(e){
     var t = e.target;
     if (!t) return;
-    if (t.id === 'aptName'){ state.site.apt = t.value; saveState(); return; }
-    if (t.id === 'siteRegion'){ state.site.region = t.value; saveState(); return; }
+    if (t.id === 'aptName'){ state.site.apt = t.value; renderSiteLinks(); saveState(); return; }
+    if (t.id === 'siteRegion'){ state.site.region = t.value; renderSiteLinks(); saveState(); return; }
     if (t.id === 'dong'){ state.site.dong = t.value; saveState(); return; }
     if (t.id === 'ho'){ state.site.ho = t.value; saveState(); return; }
     if (t.id === 'doorPos'){ state.doorPos = t.value; saveState(); return; }
