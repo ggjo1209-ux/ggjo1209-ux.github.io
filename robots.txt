@@ -1,5 +1,11 @@
+# 한샘 노바 홈페이지 — 검색 노출 잠시 끔 (2026-12-21, 경호님 지시)
+#
+# [되돌리는 방법] 아래 "User-agent: * / Disallow: /" 두 줄을 지우고 원래 내용으로 되돌립니다:
+#   User-agent: *
+#   Allow: /
+#   Disallow: /demo/
+#   Sitemap: https://ggjo1209-ux.github.io/sitemap.xml
+# 그리고 index.html · counsel/index.html · demo/jeongwoo-tile/index.html 의
+#   <meta name="robots" content="noindex, nofollow"> 를 content="index,follow" 로 바꿉니다.
 User-agent: *
-Allow: /
-Disallow: /demo/
-
-Sitemap: https://ggjo1209-ux.github.io/sitemap.xml
+Disallow: /
