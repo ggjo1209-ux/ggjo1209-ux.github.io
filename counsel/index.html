@@ -226,6 +226,32 @@ main{max-width:1240px; margin:0 auto; padding:12px 12px 24px}
 .hot:active{transform:translate(-50%,-50%) scale(.93)}
 .hot-dim{position:absolute; transform:translate(-50%,15px); background:rgba(255,255,255,.94); color:var(--ink); font-size:10px; font-weight:800; line-height:1.2; padding:1px 4px; border-radius:6px; border:1px solid var(--line); white-space:nowrap; pointer-events:none; box-shadow:0 1px 2px rgba(0,0,0,.12); letter-spacing:-.02em}
 .hot-dim.miss{color:var(--warn); background:var(--warn-bg); border-color:var(--warn-line)}
+/* ---- 공간별 색 박스 + 정가운데 번호 (2026-12-23) ---- */
+.plan-box-seg{display:inline-flex; border:1px solid var(--line); border-radius:999px; overflow:hidden; background:#fff}
+.plan-box-seg button{border:0; background:transparent; color:var(--sub); font-size:11.5px; font-weight:800; padding:5px 9px; line-height:1.2; cursor:pointer; letter-spacing:-.02em}
+.plan-box-seg button.on{background:var(--accent-soft); color:var(--accent)}
+.plan-box-seg button + button{border-left:1px solid var(--line)}
+#planBoxMoveBtn[aria-pressed="true"]{background:var(--warn-bg); border-color:var(--warn-line); color:var(--warn)}
+.plan-hots.has-boxes{pointer-events:none}
+.room-box{position:absolute; transform:none; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:0; margin:0; border:2px solid var(--rb,#6e7886); background:var(--rb-bg,rgba(110,120,134,.16)); border-radius:11px; pointer-events:auto; cursor:pointer; color:var(--ink); z-index:1; -webkit-tap-highlight-color:transparent; line-height:1; box-sizing:border-box}
+.room-box .hot{position:relative; left:auto; top:auto; transform:none; flex:none; z-index:2}
+.room-box .hot:active{transform:scale(.93)}
+.room-box .hot::before{inset:-4px}
+.room-box .rb-name{display:block; max-width:100%; white-space:nowrap; font-size:10.5px; font-weight:800; line-height:1.2; padding:1px 5px; border-radius:999px; background:rgba(255,255,255,.94); color:var(--ink); border:1px solid rgba(20,20,20,.10); letter-spacing:-.02em; pointer-events:none; box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.room-box.on{border-color:var(--accent); box-shadow:0 0 0 2px rgba(31,58,95,.30)}
+.room-box.on .rb-name{background:var(--accent); color:#fff; border-color:var(--accent)}
+.room-box.done{border-color:#1E8E52; box-shadow:0 0 0 2px rgba(30,142,82,.22)}
+.room-box.rb-sm .rb-name{font-size:9px; padding:0 4px}
+.room-box.rb-sm .hot{width:22px; height:22px; font-size:10.5px}
+.room-box.rb-row{flex-direction:row; gap:3px}
+.room-box.rb-tiny .rb-name{font-size:8.5px; padding:0 3px}
+.room-box.rb-tiny .hot{width:19px; height:19px; font-size:9.5px; border-width:1.5px}
+.room-box.rb-tiny .hot::before{inset:-8px}
+.room-box.rb-noname .rb-name{display:none}
+.plan-hots .hot-dim.dim-edge{transform:translate(-50%, -50%)}
+.plan-hots.box-moving .room-box{cursor:grab; touch-action:none}
+.plan-hots.box-moving .room-box.dragging{cursor:grabbing; z-index:5; opacity:.92; box-shadow:0 6px 18px rgba(0,0,0,.22)}
+.plan-hots.box-moving .room-box .hot{pointer-events:none}
 #planDimsBtn[aria-pressed="true"]{background:var(--accent-soft); border-color:var(--accent); color:var(--accent)}
 .zdim-tbl{width:100%; border-collapse:collapse; margin:0 0 6px; background:var(--soft); border-radius:10px; overflow:hidden; font-size:12px; table-layout:fixed}
 .zdim-tbl th{width:19%; text-align:left; font-weight:700; color:var(--sub); padding:5px 5px; font-size:11px; white-space:nowrap}
@@ -916,6 +942,9 @@ details.panel-details > summary small{font-weight:500; color:var(--sub); font-si
           <label class="btn small filebtn" for="planFile">도면 사진 불러오기</label>
           <input type="file" id="planFile" accept="image/*" hidden>
           <button type="button" class="btn small" id="planDimsBtn" data-act="togglePlanDims" aria-pressed="false" hidden>치수 보이기</button>
+          <span class="plan-box-seg" id="planBoxSeg" role="group" aria-label="도면 보기 방식" hidden><button type="button" class="on" id="planBoxOnBtn" data-act="planBoxView" data-v="box" aria-pressed="true">박스 보기</button><button type="button" id="planBoxNumBtn" data-act="planBoxView" data-v="num" aria-pressed="false">번호만</button></span>
+          <button type="button" class="btn small" id="planBoxMoveBtn" data-act="toggleBoxMove" aria-pressed="false" hidden>박스 위치 조정</button>
+          <button type="button" class="btn small" id="planBoxResetBtn" data-act="resetBoxMove" hidden>박스 자리 되돌리기</button>
           <button type="button" class="btn small" data-act="zoomPlan">크게 보기</button>
           <button type="button" class="btn small" id="planClearBtn" data-act="clearPlan" hidden>올린 도면 지우기</button>
         </div>
@@ -1263,7 +1292,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       planPhoto: null, sitePhotos: [],
       openZone: null, zoneGrade: null, zonePhotos: {}, zoneTasks: {}, zoneWalls: {}, zoneStorKind: {}, bathMode: {}, dimBase: {}, shapeBase: null, dimSrc: {},
       zoneMainUp: 0, zoneMainCase: 0, zoneMainPub: 0,
-      aptPlan: null, aptRegion: '', aptComplex: '', showPlanDims: true,
+      aptPlan: null, aptRegion: '', aptComplex: '', showPlanDims: true, planBox: 'box', planBoxMove: false,
       doorRoomKind: 'slab', doorRoomStyle: '', matPick: {}, finishSel: { paper: [], floor: [], paint: [] }, finishTab: 'paper', paintKind: 'elastic',
       entryCab: { ja: 4, kind: 'flush', grade: 'mood' }, storDoor: {}
     };
@@ -1327,6 +1356,8 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       if (typeof base.aptRegion !== 'string') base.aptRegion = '';
       if (typeof base.aptComplex !== 'string') base.aptComplex = '';
       if (typeof base.showPlanDims !== 'boolean') base.showPlanDims = true;
+      if (base.planBox !== 'num') base.planBox = 'box';
+      base.planBoxMove = false; /* 자리 옮기기 모드는 새로 열 때마다 꺼진 상태로 시작 */
       if (!isObj(base.matPick)) base.matPick = {};
       if (!isObj(base.finishSel)) base.finishSel = { paper: [], floor: [], paint: [] };
       ['paper', 'floor', 'paint'].forEach(function(k){ if (!Array.isArray(base.finishSel[k])) base.finishSel[k] = []; });
@@ -3762,17 +3793,120 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     if (host) host.outerHTML = zoneHotsHTML();
     spreadPlanPinsSoon();
   }
+  /* ---- 공간별 색 박스 + 정가운데 번호 (2026-12-23) ----
+     aptdata/{id}.json 의 boxes{ zid:[x%, y%, 폭%, 높이%] } 를 그대로 그린다.
+     번호 배지(.hot)는 기존 그대로 두어(박스 안 정가운데에 들어감) 기존 시험·접근성이 깨지지 않는다.
+     박스 전체(div.room-box)를 누르면 data-act="zone" 으로 그 공간 견적 서랍이 열린다. */
+  var ROOM_BOX_COLORS = { kitchen: '#ea7820', bathL: '#2188ff', bathM: '#2188ff', master: '#8250df', small: '#2ea043', living: '#be8c2a', entry: '#00a896', storage: '#5b6b7d', window: '#6e7886' };
+  var ROOM_BOX_NAMES = { kitchen: '부엌·식당', bathL: '욕실', bathM: '욕실', master: '안방', small: '작은방', living: '거실', entry: '현관', storage: '수납', window: '발코니' };
+  function roomBoxColor(zid){
+    if (ROOM_BOX_COLORS[zid]) return ROOM_BOX_COLORS[zid];
+    if (/^small\d+$/.test(zid)) return '#2ea043';
+    return '#7c6f9e';
+  }
+  function roomBoxHexRgba(hex, a){
+    var hx = String(hex || '').replace('#', '');
+    if (hx.length === 3) hx = hx.charAt(0) + hx.charAt(0) + hx.charAt(1) + hx.charAt(1) + hx.charAt(2) + hx.charAt(2);
+    var r = parseInt(hx.slice(0, 2), 16) || 0, g = parseInt(hx.slice(2, 4), 16) || 0, b = parseInt(hx.slice(4, 6), 16) || 0;
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
+  }
+  function roomBoxLabel(zid){
+    if (ROOM_BOX_NAMES[zid]) return ROOM_BOX_NAMES[zid];
+    var hr = aptIsActive() ? aptRoomRow(zid) : null;
+    var nm = (hr && hr.name && hr.name !== '(미표시)') ? hr.name : zoneNameOf(zid);
+    return String(nm || '').replace('수납·드레스룸', '수납');
+  }
+  var BOX_NUDGE_KEY = 'hanssem-counsel-boxnudge';
+  var BOX_NUDGE = {};
+  try { var boxNudgeRaw = localStorage.getItem(BOX_NUDGE_KEY); if (boxNudgeRaw) BOX_NUDGE = JSON.parse(boxNudgeRaw) || {}; } catch(e){ BOX_NUDGE = {}; }
+  function boxNudgeSave(){ try { localStorage.setItem(BOX_NUDGE_KEY, JSON.stringify(BOX_NUDGE)); } catch(e){} }
+  function boxNudgeOf(mid, zid){
+    if (!mid || !BOX_NUDGE[mid]) return null;
+    var n = BOX_NUDGE[mid][zid];
+    if (!n || !isFinite(n[0]) || !isFinite(n[1])) return null;
+    return [Number(n[0]), Number(n[1])];
+  }
+  function aptHasBoxNudge(mid){
+    mid = mid || state.aptPlan;
+    if (!mid || !BOX_NUDGE[mid]) return false;
+    return Object.keys(BOX_NUDGE[mid]).length > 0;
+  }
+  function roomBoxBase(zid){
+    var d = aptIsActive() ? aptData(state.aptPlan) : null; if (!d) return null;
+    var b = (d.boxes && d.boxes[zid]) ? d.boxes[zid] : null;
+    if (b && b.length === 4 && isFinite(b[0]) && isFinite(b[1]) && b[2] > 0 && b[3] > 0) return [Number(b[0]), Number(b[1]), Number(b[2]), Number(b[3])];
+    var rc = aptRoomRow(zid);
+    if (!rc) return null;
+    if (rc.w > 0 && rc.d > 0 && rc.cx != null && rc.cz != null){
+      var sc = 100 / 13;
+      var w = Math.max(4.2, Math.min(45, rc.w * sc)), h = Math.max(3.4, Math.min(45, rc.d * sc));
+      return [Math.max(0.2, Math.min(99.8 - w, rc.cx - w / 2)), Math.max(0.2, Math.min(99.8 - h, rc.cz - h / 2)), w, h];
+    }
+    if (rc.cx != null && rc.cz != null) return [Math.max(0.2, Math.min(94, rc.cx - 2.8)), Math.max(0.2, Math.min(95, rc.cz - 2.2)), 5.6, 4.4];
+    return null;
+  }
+  function roomBoxRect(zid){
+    var b = roomBoxBase(zid); if (!b) return null;
+    var nd = boxNudgeOf(state.aptPlan, zid);
+    var x = Math.max(0, Math.min(100 - b[2], b[0] + (nd ? nd[0] : 0)));
+    var y = Math.max(0, Math.min(100 - b[3], b[1] + (nd ? nd[1] : 0)));
+    return [x, y, b[2], b[3]];
+  }
+  function dimTextOf(zid){
+    var drc = aptIsActive() ? aptRoomRow(zid) : null;
+    if (!drc) return null;
+    if (drc.w > 0 && drc.d > 0) return { txt: round1(drc.w).toFixed(1) + '×' + round1(drc.d).toFixed(1) + 'm', miss: false };
+    return { txt: '현장 실측 필요', miss: true };
+  }
+  function planHotCardHTML(zid, cx, cy){
+    var rc = aptIsActive() ? aptRoomRow(zid) : null;
+    var dl = rc ? roomDimLine(rc) : '';
+    if (!dl) return '';
+    var no = zoneNoOf(zid), nm = zoneNameOf(zid);
+    return '<div class="hot-card" style="position:absolute;left:' + cx.toFixed(2) + '%;top:' + cy.toFixed(2) + '%;transform:translate(-50%,-150%);background:#fff;border:1px solid #d8d2c6;border-radius:10px;padding:5px 9px;font-size:12px;line-height:1.35;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.16);z-index:6;pointer-events:none">' + esc(String(no)) + '번 ' + esc(nm) + ' · ' + esc(dl) + '</div>';
+  }
+  function syncPlanBoxBtns(){
+    var seg = $('planBoxSeg'), mv = $('planBoxMoveBtn'), rs = $('planBoxResetBtn');
+    var apt = aptIsActive();
+    if (seg){
+      seg.hidden = !apt;
+      var bon = $('planBoxOnBtn'), bnm = $('planBoxNumBtn');
+      var isNum = state.planBox === 'num';
+      if (bon){ bon.classList.toggle('on', !isNum); bon.setAttribute('aria-pressed', (!isNum) ? 'true' : 'false'); }
+      if (bnm){ bnm.classList.toggle('on', isNum); bnm.setAttribute('aria-pressed', isNum ? 'true' : 'false'); }
+    }
+    if (mv){ mv.hidden = !apt || state.planBox === 'num'; mv.setAttribute('aria-pressed', state.planBoxMove ? 'true' : 'false'); }
+    if (rs){ rs.hidden = !(apt && state.planBoxMove && state.planBox !== 'num' && aptHasBoxNudge(state.aptPlan)); }
+  }
   function zoneHotsHTML(opts){
     opts = opts || {};
     var mini = !!opts.mini;
     var vis = visibleZoneIds();
-    var h = '<div class="plan-hots' + (mini ? ' mini' : '') + '" aria-label="도면 구역 번호">';
+    var boxMode = !mini && aptIsActive() && state.planBox !== 'num';
+    var h = '<div class="plan-hots' + (mini ? ' mini' : '') + (boxMode ? ' has-boxes' : '') + (boxMode && state.planBoxMove ? ' box-moving' : '') + '" aria-label="도면 구역 번호">';
     vis.forEach(function(zid){
       var pct = zoneHotPct(zid); if (!pct) return;
       var on = !mini && state.openZone === zid;
       var no = zoneNoOf(zid);
       var nm = zoneNameOf(zid);
       var done = zoneDone(zid);
+      var box = boxMode ? roomBoxRect(zid) : null;
+      if (box){
+        var bx = box[0], by = box[1], bw = box[2], bh = box[3];
+        var bcx = bx + bw / 2, bcy = by + bh / 2;
+        var col = roomBoxColor(zid);
+        var alabel = no + '번 ' + nm + ' 구역 열기' + (done ? ' — 견적 체크 완료' : '');
+        h += '<div class="room-box' + (on ? ' on' : '') + (done ? ' done' : '') + '" role="button" tabindex="-1" data-act="zone" data-zone="' + zid + '" data-done="' + (done ? '1' : '0') + '" aria-label="' + esc(alabel) + '" style="left:' + bx.toFixed(2) + '%; top:' + by.toFixed(2) + '%; width:' + bw.toFixed(2) + '%; height:' + bh.toFixed(2) + '%; --rb:' + col + '; --rb-bg:' + roomBoxHexRgba(col, 0.16) + '">'
+          + '<button type="button" class="hot' + (on ? ' on' : '') + (done ? ' done' : '') + '" data-act="zone" data-zone="' + zid + '" data-done="' + (done ? '1' : '0') + '" aria-pressed="' + on + '" aria-label="' + esc(alabel) + '">' + no + '</button>'
+          + '<span class="rb-name">' + esc(roomBoxLabel(zid)) + '</span>'
+          + '</div>';
+        if (state.showPlanDims && aptIsActive()){
+          var dt0 = dimTextOf(zid);
+          if (dt0) h += '<span class="hot-dim' + (dt0.miss ? ' miss' : '') + '" data-zone="' + zid + '" style="left:' + bcx.toFixed(2) + '%; top:' + (by + bh).toFixed(2) + '%">' + dt0.txt + '</span>';
+        }
+        if (on) h += planHotCardHTML(zid, bcx, bcy);
+        return;
+      }
       var cls = 'hot' + (mini ? ' hot-mini' : '') + (on ? ' on' : '') + (done ? ' done' : '');
       h += '<button type="button" class="' + cls + '" data-act="' + (mini ? 'gotoZone' : 'zone') + '" data-zone="' + zid + '" data-done="' + (done ? '1' : '0') + '"' + (mini ? '' : ' aria-pressed="' + on + '"') + ' aria-label="' + no + '번 ' + esc(nm) + (mini ? ' 진행 도면에서 열기' : ' 구역 열기') + (done ? ' — 견적 체크 완료' : '') + '" style="left:' + pct[0].toFixed(2) + '%; top:' + pct[1].toFixed(2) + '%">' + no + '</button>';
       if (!mini && state.showPlanDims && aptIsActive()){
@@ -3784,11 +3918,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
           h += '<span class="hot-dim' + dcls + '" data-zone="' + zid + '" style="left:' + pct[0].toFixed(2) + '%; top:' + pct[1].toFixed(2) + '%">' + dtxt + '</span>';
         }
       }
-      if (on){
-        var rc = aptIsActive() ? aptRoomRow(zid) : null;
-        var dl = rc ? roomDimLine(rc) : '';
-        if (dl) h += '<div class="hot-card" style="position:absolute;left:' + pct[0].toFixed(2) + '%;top:' + pct[1].toFixed(2) + '%;transform:translate(-50%,-150%);background:#fff;border:1px solid #d8d2c6;border-radius:10px;padding:5px 9px;font-size:12px;line-height:1.35;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.16);z-index:6;pointer-events:none">' + esc(String(no)) + '번 ' + esc(nm) + ' · ' + esc(dl) + '</div>';
-      }
+      if (on) h += planHotCardHTML(zid, pct[0], pct[1]);
     });
     h += '</div>';
     return h;
@@ -3855,9 +3985,98 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       }
     }
   }
+  /* 박스 보기 — 박스 크기에 맞춰 이름·배지를 자동 축소(compact)하고 치수 꼬리표를 박스 안/밖에 놓는다 */
+  function fitRoomBoxes(){
+    var host = document.querySelector('#planWrap .plan-hots.has-boxes');
+    if (!host) return;
+    var hr = host.getBoundingClientRect();
+    if (!hr || hr.width < 80) return;
+    var boxes = host.querySelectorAll('.room-box');
+    for (var i = 0; i < boxes.length; i++){
+      var el = boxes[i], zid = el.getAttribute('data-zone');
+      var w = el.offsetWidth, h = el.offsetHeight;
+      el.classList.remove('rb-tiny', 'rb-sm', 'rb-row', 'rb-noname');
+      var nm = el.querySelector('.rb-name');
+      var dim = host.querySelector('.hot-dim[data-zone="' + zid + '"]');
+      if (dim){ dim.classList.remove('dim-edge'); dim.style.marginLeft = ''; }
+      var tiny = (w < 42 || h < 30);
+      if (tiny) el.classList.add('rb-tiny');
+      else if (w < 66 || h < 50) el.classList.add('rb-sm');
+      var nw = nm ? nm.scrollWidth : 0;
+      if (tiny){
+        if (w >= 78 && (nw + 22) <= w) el.classList.add('rb-row');
+        else if (h < 44 || nw > w - 2) el.classList.add('rb-noname');
+      } else {
+        if (w >= h * 1.55 && w >= 78 && (nw + 30) <= w) el.classList.add('rb-row');
+        else if (nw > w - 5) el.classList.add('rb-noname');
+      }
+      if (dim){
+        var tp = parseFloat(el.style.top) || 0, hp = parseFloat(el.style.height) || 0;
+        dim.classList.add('dim-edge');
+        /* 아래 끝이 도면 밖으로 잘릴 자리면 위쪽 테두리에 건다 */
+        dim.style.top = ((tp + hp) > 92 ? tp : (tp + hp)).toFixed(2) + '%';
+      }
+    }
+    var dims = host.querySelectorAll('.hot-dim');
+    for (var j = 0; j < dims.length; j++){
+      var d = dims[j];
+      var r = d.getBoundingClientRect();
+      var ml = 0;
+      if (r.left < hr.left + 2) ml = (hr.left + 2 - r.left);
+      else if (r.right > hr.right - 2) ml = (hr.right - 2 - r.right);
+      d.style.marginLeft = ml ? ml.toFixed(0) + 'px' : '';
+    }
+  }
+  /* 박스 위치 조정 — 손가락으로 박스를 끌어 옮기고 도면별로 로컬저장소에 기억 */
+  var boxDrag = null;
+  var boxDragMoved = false;
+  function onPlanBoxPointerDown(e){
+    if (!state.planBoxMove || state.planBox === 'num') return;
+    var host = document.querySelector('#planWrap .plan-hots.has-boxes');
+    if (!host) return;
+    var t = e.target && e.target.closest ? e.target.closest('.room-box') : null;
+    if (!t || !host.contains(t)) return;
+    var zid = t.getAttribute('data-zone');
+    var base = roomBoxBase(zid); if (!base) return;
+    var cur = roomBoxRect(zid);
+    var hr = host.getBoundingClientRect();
+    if (!hr || hr.width < 80) return;
+    boxDrag = { zid: zid, el: t, host: host, sx: e.clientX, sy: e.clientY, hr: hr,
+                x0: cur[0], y0: cur[1], w: cur[2], h: cur[3], base: base };
+    boxDragMoved = false;
+    t.classList.add('dragging');
+    if (e.pointerId != null && t.setPointerCapture){ try { t.setPointerCapture(e.pointerId); } catch(err){} }
+    if (e.preventDefault) e.preventDefault();
+  }
+  function onPlanBoxPointerMove(e){
+    if (!boxDrag) return;
+    var dxp = (e.clientX - boxDrag.sx) / boxDrag.hr.width * 100;
+    var dyp = (e.clientY - boxDrag.sy) / boxDrag.hr.height * 100;
+    if (Math.abs(dxp) + Math.abs(dyp) < 0.15 && !boxDragMoved) return;
+    boxDragMoved = true;
+    var nx = Math.max(0, Math.min(100 - boxDrag.w, boxDrag.x0 + dxp));
+    var ny = Math.max(0, Math.min(100 - boxDrag.h, boxDrag.y0 + dyp));
+    boxDrag.el.style.left = nx.toFixed(2) + '%';
+    boxDrag.el.style.top = ny.toFixed(2) + '%';
+    var dim = boxDrag.host.querySelector('.hot-dim[data-zone="' + boxDrag.zid + '"]');
+    if (dim){ dim.style.left = (nx + boxDrag.w / 2).toFixed(2) + '%'; dim.style.top = (ny + boxDrag.h).toFixed(2) + '%'; }
+    boxDrag.last = [nx, ny];
+  }
+  function onPlanBoxPointerUp(e){
+    if (!boxDrag) return;
+    var bd = boxDrag; boxDrag = null;
+    try { bd.el.classList.remove('dragging'); } catch(err){}
+    if (!boxDragMoved || !bd.last) return;
+    var mid = state.aptPlan;
+    if (!mid) return;
+    if (!isObj(BOX_NUDGE[mid])) BOX_NUDGE[mid] = {};
+    BOX_NUDGE[mid][bd.zid] = [Math.round((bd.last[0] - bd.base[0]) * 10) / 10, Math.round((bd.last[1] - bd.base[1]) * 10) / 10];
+    boxNudgeSave();
+    syncPlanBoxBtns();
+  }
   function spreadPlanPins(){
     var h3 = document.querySelector('#planWrap .plan-hots');
-    if (h3) spreadPins(h3);
+    if (h3){ if (h3.classList.contains('has-boxes')) fitRoomBoxes(); else spreadPins(h3); }
     var fp = document.querySelector('#finishPickHost .fp-hots');
     if (fp) spreadPins(fp);
     var mins = document.querySelectorAll('.progress-plan .plan-hots.mini');
@@ -4801,6 +5020,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     $('planClearBtn').hidden = !hasPhoto;
     var pdb = $('planDimsBtn');
     if (pdb){ pdb.hidden = !aptIsActive(); pdb.setAttribute('aria-pressed', state.showPlanDims ? 'true' : 'false'); }
+    syncPlanBoxBtns();
     var planKey = state.preset;
     if (!PLANS[planKey]) planKey = 'p34';
     if (hasPhoto){
@@ -5947,6 +6167,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     var t = e.target;
     var el = t.closest ? t.closest('[data-act], [data-step]') : null;
     if (!el) return;
+    if (boxDragMoved && el.getAttribute('data-act') === 'zone'){ boxDragMoved = false; return; }
     if (el.hasAttribute('data-step') && !el.hasAttribute('data-act')){
       showStep(Number(el.getAttribute('data-step')));
       return;
@@ -6007,6 +6228,22 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     if (act === 'askPickle'){ askPicklePlan(); return; }
     if (act === 'askPhotos'){ askPicklePhotos(); return; }
     if (act === 'togglePlanDims'){ state.showPlanDims = !state.showPlanDims; saveState(); renderStep3(); return; }
+    if (act === 'planBoxView'){ state.planBox = (el.getAttribute('data-v') === 'num') ? 'num' : 'box'; if (state.planBox === 'num') state.planBoxMove = false; saveState(); renderStep3(); return; }
+    if (act === 'toggleBoxMove'){
+      if (state.planBox === 'num') state.planBox = 'box';
+      state.planBoxMove = !state.planBoxMove;
+      saveState();
+      var bxh = document.querySelector('#planWrap .plan-hots.has-boxes');
+      if (bxh) bxh.classList.toggle('box-moving', !!state.planBoxMove);
+      if (!bxh){ renderStep3(); } else { syncPlanBoxBtns(); }
+      return;
+    }
+    if (act === 'resetBoxMove'){
+      if (state.aptPlan && BOX_NUDGE[state.aptPlan]){ delete BOX_NUDGE[state.aptPlan]; boxNudgeSave(); }
+      renderStep3();
+      showToast('박스를 처음 자리로 되돌렸어요');
+      return;
+    }
     if (act === 'bathLayout'){ setBathLayout(el.getAttribute('data-v')); return; }
     if (act === 'shape'){
       saveState(); setShape(el.getAttribute('data-shape')); return;
@@ -6534,6 +6771,11 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
 
   function bind(){
     document.addEventListener('click', handleClick);
+    var planWrapEl = $('planWrap');
+    if (planWrapEl) planWrapEl.addEventListener('pointerdown', onPlanBoxPointerDown);
+    document.addEventListener('pointermove', onPlanBoxPointerMove);
+    document.addEventListener('pointerup', onPlanBoxPointerUp);
+    document.addEventListener('pointercancel', onPlanBoxPointerUp);
     document.addEventListener('toggle', function(e){ if (e.target && e.target.id === 'zoneMore') zoneMoreOpen = !!e.target.open; }, true);
     document.addEventListener('input', handleInput);
     document.addEventListener('change', handleChange);
@@ -6629,6 +6871,9 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     matsReady: function(){ return !!MATS; },
     finishRooms: finishRooms,
     finishPickStats: finishPickStats,
+    roomBoxRect: roomBoxRect,
+    roomBoxBase: roomBoxBase,
+    fitRoomBoxes: fitRoomBoxes,
     finishPickSummaryLines: finishPickSummaryLines,
     quickQuoteModel: quickQuoteModel
   };
