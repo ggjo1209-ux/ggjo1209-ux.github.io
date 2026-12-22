@@ -594,6 +594,40 @@ details.panel-details > summary small{font-weight:500; color:var(--sub); font-si
   .dims-book-tbl th{color:#7a6f5c;font-weight:600;font-size:10.5px}
   .dims-book-note{font-size:12px;color:#8a7f6b;margin:6px 0 0}
   .dims-book-act{margin-top:8px;display:flex;justify-content:flex-end}
+
+  /* ---------- 공간 서랍(아래 시트) · 완료 체크 · 진행 도면 ---------- */
+  .zone-panel.sheet{position:fixed; left:0; right:0; bottom:0; z-index:80; margin:0 auto; width:100%; max-width:700px; max-height:66vh; overflow-y:auto; -webkit-overflow-scrolling:touch; border-radius:20px 20px 0 0; padding:0 13px calc(20px + env(safe-area-inset-bottom)); box-shadow:0 -10px 34px rgba(15,17,20,.3); animation:sheetUp .2s ease-out}
+  @keyframes sheetUp{from{transform:translateY(46px); opacity:.45} to{transform:none; opacity:1}}
+  body.sheet-open{overflow:hidden}
+  .sheet-backdrop{position:fixed; inset:0; z-index:79; background:rgba(15,17,20,.45)}
+  .sheet-bar{position:sticky; top:0; z-index:4; margin:0 -13px 8px; padding:6px 13px 6px; background:var(--card); border-bottom:1px solid var(--line); border-radius:20px 20px 0 0}
+  .sheet-grip{display:block; width:40px; height:4px; border-radius:999px; background:#C9C5BC; margin:0 auto 5px}
+  .sheet-bar-row{display:flex; align-items:center; justify-content:space-between; gap:8px}
+  .sheet-bar-row b{font-size:14px; font-weight:800; letter-spacing:-.02em; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .sheet-close{appearance:none; flex:none; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:999px; min-height:36px; padding:0 13px; font-size:12.5px; font-weight:800}
+  .sheet-close:active{transform:scale(.97)}
+  .zdone-btn{appearance:none; width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px; text-align:left; border:1.5px solid var(--line); background:var(--card); color:var(--ink); border-radius:14px; padding:10px 12px; margin:10px 0 2px}
+  .zdone-btn b{font-size:14px; font-weight:800; letter-spacing:-.02em}
+  .zdone-btn small{font-size:11px; color:var(--sub); font-weight:600; line-height:1.3; text-align:right}
+  .zdone-btn.on{background:#E6F3EA; border-color:#1E8E52}
+  .zdone-btn.on b{color:#166B3E}
+  .zdone-btn:active{transform:scale(.99)}
+  .hot.done{border-color:#1E8E52; box-shadow:0 0 0 2px rgba(30,142,82,.32)}
+  .hot.done::after{content:'✓'; position:absolute; right:-7px; top:-7px; width:14px; height:14px; border-radius:50%; background:#1E8E52; color:#fff; font-size:9px; font-weight:900; display:grid; place-items:center; border:1.5px solid #fff; line-height:1; box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  .hot.hot-mini.done::after{right:-7px; top:-7px; width:13px; height:13px; font-size:8.5px}
+  .hot.hot-mini{width:24px; height:24px; font-size:11px}
+  .hot.hot-mini::before{inset:-6px}
+  .progress-host{margin:0 0 12px}
+  .progress-plan{background:var(--card); border-radius:16px; box-shadow:var(--shadow); border:1px solid var(--line); padding:0 12px}
+  .progress-plan summary{list-style:none; cursor:pointer; display:flex; align-items:center; gap:8px; padding:11px 2px; font-size:14px; font-weight:800}
+  .progress-plan summary::-webkit-details-marker{display:none}
+  .progress-plan summary small{font-weight:800; color:#166B3E; font-size:12px; background:#E6F3EA; border-radius:999px; padding:2px 9px}
+  .progress-plan summary .pp-arw{margin-left:auto; font-style:normal; font-size:11px; color:var(--sub)}
+  .progress-plan[open] summary .pp-arw{transform:rotate(180deg)}
+  .pp-body{padding:0 0 10px}
+  .pp-body svg{width:100%; height:auto; display:block}
+  .pp-note{margin:6px 2px 0; font-size:11px; color:var(--sub); line-height:1.45}
+  .pp-loading{margin:8px 2px; font-size:12px; color:var(--sub)}
 </style>
 </head>
 <body data-view="owner">
@@ -648,6 +682,7 @@ details.panel-details > summary small{font-weight:500; color:var(--sub); font-si
       <h2>하실 공사를 모두 골라 주세요</h2>
       <p>선택한 공종은 평형을 정한 뒤 금액이 계산돼요. 전체를 하실 거면 ‘전체 리모델링 16공종’을 누르세요.</p>
     </div>
+    <div class="progress-host" id="progressPlan2"></div>
     <div class="scope-top">
       <button type="button" class="allbtn" id="allBtn" aria-pressed="false">전체 리모델링 <b>16공종</b></button>
       <span class="count" id="scopeCount"></span>
@@ -733,8 +768,6 @@ details.panel-details > summary small{font-weight:500; color:var(--sub); font-si
       </div>
     </div>
 
-    <div class="zone-panel" id="zonePanel" hidden></div>
-
     <div class="card" id="dimsSummary"></div>
 
     <div class="pnav">
@@ -750,6 +783,7 @@ details.panel-details > summary small{font-weight:500; color:var(--sub); font-si
       <h2>고른 공종만 골라 펼쳐 보세요</h2>
       <p>2단계에서 고른 공사만 카드로 펼쳐져요. 등급·사이즈·치수·추가 옵션을 바꾸면 5단계 금액이 바로 다시 계산돼요.</p>
     </div>
+    <div class="progress-host" id="progressPlan4"></div>
     <div id="detailCards"></div>
     <div class="pnav">
       <button type="button" class="btn" data-step="3">← 3단계</button>
@@ -764,6 +798,7 @@ details.panel-details > summary small{font-weight:500; color:var(--sub); font-si
       <h2>3단 비교 견적을 확인하세요</h2>
       <p>실속형·표준형·고급형 세 가지 구성을 나란히 견줘 보고, 지금 고른 설정의 공종별 소계를 확인하세요.</p>
     </div>
+    <div class="progress-host" id="progressPlan5"></div>
     <div class="card" id="quoteSummary"></div>
     <div class="card ztask-panel" id="zoneTaskCard" hidden></div>
     <div class="cmp-head">
@@ -854,6 +889,9 @@ details.panel-details > summary small{font-weight:500; color:var(--sub); font-si
   <button type="button" class="btn" id="bbBack" hidden>← 이전</button>
   <button type="button" class="btn primary" id="bbNext">2단계 공사 범위 →</button>
 </div>
+
+<div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
+<div class="zone-panel" id="zonePanel" hidden></div>
 
 <div class="zoom" id="zoom" hidden role="dialog" aria-modal="true" aria-label="크게 보기">
   <div class="zoom-in">
@@ -1043,9 +1081,9 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       conditions: { building: '', age: '', occupancy: '', access: [] },
       status: '', timing: '', visitDate: '', visitTime: '', visitMemo: '',
       planPhoto: null, sitePhotos: [],
-      openZone: null, zoneGrade: null, zonePhotos: {}, zoneTasks: {}, zoneWalls: {}, dimSrc: {},
+      openZone: null, zoneGrade: null, zonePhotos: {}, zoneTasks: {}, zoneWalls: {}, zoneDone: {}, zoneTouched: {}, dimSrc: {},
       zoneMainUp: 0, zoneMainCase: 0, zoneMainPub: 0,
-      aptPlan: null, aptRegion: '', aptComplex: '', showPlanDims: false
+      aptPlan: null, aptRegion: '', aptComplex: '', showPlanDims: true
     };
   }
   var state = makeDefaultState();
@@ -1083,6 +1121,8 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       if (!isObj(base.zonePhotos)) base.zonePhotos = {};
       if (!isObj(base.zoneTasks)) base.zoneTasks = {};
       if (!isObj(base.zoneWalls)) base.zoneWalls = {};
+      if (!isObj(base.zoneDone)) base.zoneDone = {};
+      if (!isObj(base.zoneTouched)) base.zoneTouched = {};
       if (typeof base.openZone !== 'string') base.openZone = null;
       base.zoneGrade = (base.zoneGrade === 1 || base.zoneGrade === 2 || base.zoneGrade === 3) ? base.zoneGrade : null;
       if (!isObj(base.dimSrc)) base.dimSrc = {};
@@ -1096,7 +1136,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       if (typeof base.aptPlan !== 'string') base.aptPlan = null;
       if (typeof base.aptRegion !== 'string') base.aptRegion = '';
       if (typeof base.aptComplex !== 'string') base.aptComplex = '';
-      if (typeof base.showPlanDims !== 'boolean') base.showPlanDims = false;
+      if (typeof base.showPlanDims !== 'boolean') base.showPlanDims = true;
       state = base;
       ensureGrades();
     } catch(e){ state = base; ensureGrades(); }
@@ -1652,7 +1692,13 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     if (n < 1) n = 1;
     if (n > 6) n = 6;
     state.step = n;
+    if (n !== 3 && state.openZone) state.openZone = null;
     saveState();
+    if (n !== 3){
+      setSheetOpen(false);
+      var zp0 = $('zonePanel');
+      if (zp0){ zp0.hidden = true; zp0.innerHTML = ''; }
+    }
     for (var i = 1; i <= 6; i++) $('panel' + i).hidden = (i !== n);
     var btns = document.querySelectorAll('#stepNav .stbtn');
     for (var j = 0; j < btns.length; j++){
@@ -1755,6 +1801,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     });
     $('scopeGrid').innerHTML = html;
     $('scopeCount').textContent = (allMode() ? '전체 16공종 선택' : state.scope.length + '개 선택');
+    renderProgressPlan(2);
   }
   function renderScopePhotos(){
     var box0 = $('scopePhotos'); if (box0){ box0.hidden = true; box0.innerHTML = ''; }
@@ -1879,6 +1926,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
   function zonePlanKey(){ return (state.preset && PLANS[state.preset]) ? state.preset : 'p34'; }
   /* ---- 구역 세부 항목(메모용) ---- */
   var zoneTaskOpen = {};   /* 펼쳐 둔 갈래 — 이 기기에서만 기억 */
+  var ppOpen = { '2': false, '4': false, '5': false };   /* 2·4·5단계 작은 진행 도면 펼침 상태 */
   function zoneTaskGroups(zid){ return ZONE_TASKS[zid] || [{ label: null, items: ['도배', '바닥', '붙박이장', '조명', '몰딩'] }]; }
   function zoneTaskList(zid){
     var out = [];
@@ -2309,14 +2357,14 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
   function aptRec(){ return aptFindPlan(state.aptPlan); }
 
   /* 전체 도면 자료 — 평형을 고를 때 aptdata/{mapId}.json 만 받아 온다(지연 로딩) */
-  var APTDATA = {}, APTD_BUSY = {};
+  var APTDATA = {}, APTD_BUSY = {}, APTD_FAIL = {};
   function aptData(id){ return (id && APTDATA[id]) || null; }
   function loadAptData(id, cb){
     if (!id) return;
     if (APTDATA[id]){ if (cb) cb(); return; }
     if (APTD_BUSY[id]){ if (cb) APTD_BUSY[id].push(cb); return; }
     APTD_BUSY[id] = cb ? [cb] : [];
-    function done(j){ if (j) APTDATA[id] = j; var a = APTD_BUSY[id] || []; delete APTD_BUSY[id]; a.forEach(function(f){ try{ f(); }catch(e){} }); }
+    function done(j){ if (j) APTDATA[id] = j; else APTD_FAIL[id] = true; var a = APTD_BUSY[id] || []; delete APTD_BUSY[id]; a.forEach(function(f){ try{ f(); }catch(e){} }); }
     try { fetch('aptdata/' + id + '.json').then(function(r){ return r.ok ? r.json() : null; }).then(done, function(){ done(null); }); } catch(e){ done(null); }
   }
   function aptRoomRow(zid){
@@ -2508,16 +2556,95 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     var zz = zoneById(zid);
     return zz ? zz.no : 1;
   }
-  function zoneHotsHTML(){
+  function zoneManualDone(zid){ return !!(isObj(state.zoneDone) && state.zoneDone[zid]); }
+  function zoneHasWallPick(zid){
+    if (!WALL_ZONES[zid]) return false;
+    for (var wi = 0; wi < WALL_SIDES.length; wi++){ if (wallOn(zid, WALL_SIDES[wi][0])) return true; }
+    return false;
+  }
+  function zoneDone(zid){
+    if (zoneManualDone(zid)) return true;
+    if (zoneHasWallPick(zid)) return true;
+    if (zoneTaskPicked(zid).length > 0) return true;
+    if (isObj(state.zoneTouched) && state.zoneTouched[zid]) return true;
+    return false;
+  }
+  function zoneDoneCount(){
+    var vis = visibleZoneIds(), n = 0;
+    vis.forEach(function(z){ if (zoneDone(z)) n++; });
+    return n;
+  }
+  function markZoneTouched(zid){
+    if (!zid) return;
+    if (!isObj(state.zoneTouched)) state.zoneTouched = {};
+    state.zoneTouched[zid] = true;
+  }
+  function markZoneVisibleTouched(zid){
+    if (!zid) return;
+    if (visibleZoneIds().indexOf(zid) >= 0) markZoneTouched(zid);
+  }
+  function rowZoneToZid(cat, z){
+    if (!z || z === '_') return null;
+    if (z === 'main') return 'kitchen';
+    if (z === 'l') return 'bathL';
+    if (z === 'm') return 'bathM';
+    if (z === 'small1') return 'small';
+    if (z === 'dress') return 'storage';
+    if (cat === 'window') return 'window';
+    if (cat === 'door' && z === 'room') return null;
+    return z;
+  }
+  function zoneForDimKey(key){
+    if (key === 'kLen' || key === 'kitchenSub') return 'kitchen';
+    if (key === 'bathLw' || key === 'bathLd') return 'bathL';
+    if (key === 'bathMw' || key === 'bathMd') return 'bathM';
+    if (key.indexOf('storage.') === 0){
+      var sk = key.split('.')[1];
+      if (sk === 'dress') return 'storage';
+      if (sk === 'small1') return 'small';
+      if (/^small[2-9]$/.test(sk)) return sk;
+      if (sk === 'master' || sk === 'living' || sk === 'entry') return sk;
+    }
+    if (key.indexOf('window.') === 0) return 'window';
+    if (key === 'door.entry' || key === 'door.room') return 'entry';
+    return null;
+  }
+  function setSheetOpen(open){
+    var bd = $('sheetBackdrop'); if (bd) bd.hidden = !open;
+    if (open) document.body.classList.add('sheet-open'); else document.body.classList.remove('sheet-open');
+    var host = $('zonePanel');
+    if (host){
+      if (open){ host.classList.add('sheet'); host.setAttribute('role', 'dialog'); host.setAttribute('aria-modal', 'true'); host.setAttribute('aria-label', '공간 정보 서랍'); }
+      else { host.classList.remove('sheet'); host.removeAttribute('role'); host.removeAttribute('aria-modal'); host.removeAttribute('aria-label'); }
+    }
+  }
+  function scrollPlanIntoView(){
+    var pw = $('planWrap'); if (!pw) return;
+    try {
+      var top = document.querySelector('.top');
+      var off = top ? top.getBoundingClientRect().height : 0;
+      var r = pw.getBoundingClientRect();
+      window.scrollTo({ top: Math.max(0, window.pageYOffset + r.top - off - 6), behavior: 'auto' });
+    } catch(e){}
+  }
+  function refreshPlanHots(){
+    var host = document.querySelector('#planWrap .plan-hots');
+    if (host) host.outerHTML = zoneHotsHTML();
+  }
+  function zoneHotsHTML(opts){
+    opts = opts || {};
+    var mini = !!opts.mini;
     var vis = visibleZoneIds();
-    var h = '<div class="plan-hots" aria-label="도면 구역 번호">';
+    var h = '<div class="plan-hots' + (mini ? ' mini' : '') + '" aria-label="도면 구역 번호">';
     vis.forEach(function(zid){
       var pct = zoneHotPct(zid); if (!pct) return;
-      var on = state.openZone === zid;
+      var on = !mini && state.openZone === zid;
       var no = zoneNoOf(zid);
       var nm = zoneNameOf(zid);
-      h += '<button type="button" class="hot' + (on ? ' on' : '') + '" data-act="zone" data-zone="' + zid + '" aria-pressed="' + on + '" aria-label="' + no + '번 ' + esc(nm) + ' 구역 열기" style="left:' + pct[0].toFixed(2) + '%; top:' + pct[1].toFixed(2) + '%">' + no + '</button>';
-      if (state.showPlanDims && aptIsActive()){
+      var done = zoneDone(zid);
+      var cls = 'hot' + (mini ? ' hot-mini' : '') + (on ? ' on' : '') + (done ? ' done' : '');
+      h += '<button type="button" class="' + cls + '" data-act="' + (mini ? 'gotoZone' : 'zone') + '" data-zone="' + zid + '" data-done="' + (done ? '1' : '0') + '"' + (mini ? '' : ' aria-pressed="' + on + '"') + ' aria-label="' + no + '번 ' + esc(nm) + (mini ? ' 진행 도면에서 열기' : ' 구역 열기') + (done ? ' — 확인 완료' : '') + '" style="left:' + pct[0].toFixed(2) + '%; top:' + pct[1].toFixed(2) + '%">' + no + '</button>';
+      if (!mini && state.showPlanDims && aptIsActive()){
         var drc = aptRoomRow(zid);
         if (drc){
           var dtxt, dcls = '';
@@ -2534,6 +2661,42 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     });
     h += '</div>';
     return h;
+  }
+  function progressPlanHTML(where){
+    var vis = visibleZoneIds();
+    var doneN = 0;
+    vis.forEach(function(zid){ if (zoneDone(zid)) doneN++; });
+    var stage = '';
+    if (state.planPhoto){
+      stage = '<div class="plan-stage"><img class="plan-photo" src="' + state.planPhoto + '" alt="올린 도면 사진"></div><p class="pp-note">올린 도면 사진이라 번호 핀은 표시되지 않아요.</p>';
+    } else if (aptIsActive()){
+      var ar = aptRec();
+      var ad = aptData(state.aptPlan);
+      if (!ar || !ad){
+        stage = '<p class="pp-loading">도면을 불러오는 중이에요…</p>';
+      } else {
+        stage = '<div class="plan-stage apt-stage"><img class="apt-plan-img" src="' + esc(ar.plan.img) + '" alt="' + esc(ar.complex.name + ' ' + ar.plan.area + ' 도면') + '" loading="lazy">' + zoneHotsHTML({ mini: true }) + '</div>';
+      }
+    } else {
+      var planKey = state.preset; if (!PLANS[planKey]) planKey = 'p34';
+      stage = '<div class="plan-stage">' + (PLANS[planKey] || '') + zoneHotsHTML({ mini: true }) + '</div>';
+    }
+    var h = '<details class="progress-plan" id="progressPlanBox-' + where + '" data-where="' + where + '"' + (ppOpen[where] ? ' open' : '') + '>';
+    h += '<summary data-act="ppSummary"><b>내 집 진행 도면</b><small>완료 ' + doneN + '/' + vis.length + '</small><span class="pp-arw" aria-hidden="true">▾</span></summary>';
+    h += '<div class="pp-body">' + stage + '<p class="pp-note">번호를 누르면 3단계에서 그 공간 서랍이 바로 열려요. 초록 ✓ 는 확인을 마친 공간이에요.</p></div>';
+    h += '</details>';
+    return h;
+  }
+  function renderProgressPlan(where){
+    var host = $('progressPlan' + where); if (!host) return;
+    host.innerHTML = progressPlanHTML(where);
+    if (aptIsActive() && !aptData(state.aptPlan) && !APTD_FAIL[state.aptPlan]){
+      loadAptData(state.aptPlan, function(){
+        if (state.step === 2) renderScopes();
+        else if (state.step === 4) renderStep4();
+        else if (state.step === 5) renderStep5();
+      });
+    }
   }
   function tierLabelOf(catKey, zid){
     var cat = CATMAP[catKey]; if (!cat) return '';
@@ -2773,7 +2936,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     var host = $('zonePanel'); if (!host) return;
     var zid = state.openZone;
     var vis = visibleZoneIds();
-    if (!zid || vis.indexOf(zid) < 0){ host.hidden = true; host.innerHTML = ''; if (zid && vis.indexOf(zid) < 0) state.openZone = null; return; }
+    if (!zid || vis.indexOf(zid) < 0){ host.hidden = true; host.innerHTML = ''; host.classList.remove('sheet'); setSheetOpen(false); if (zid && vis.indexOf(zid) < 0) state.openZone = null; return; }
     var z = zoneById(zid);
     var photos = zoneArray(zid);
     var total = zonePhotoBytes();
@@ -2788,9 +2951,13 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       + '<label class="btn small filebtn" for="zphotoPick">앨범에서 고르기</label>'
       + '<input type="file" id="zphotoPick" accept="image/*" multiple data-zphoto="' + zid + '" hidden>';
     var h = '';
-    h += '<div class="zone-head"><span class="zn">' + zoneNoOf(zid) + '</span><h3>' + esc(z.name) + ' <small>도면 번호 ' + zoneNoOf(zid) + ' · ' + esc(z.sub || z.name) + '</small></h3><button type="button" class="btn small" data-act="zoneClose">닫기</button></div>';
+    h += '<div class="sheet-bar"><span class="sheet-grip" aria-hidden="true"></span><div class="sheet-bar-row"><b>' + zoneNoOf(zid) + '번 ' + esc(z.name) + '</b><button type="button" class="sheet-close" data-act="zoneClose" aria-label="서랍 닫기">닫기 ✕</button></div></div>';
+    h += '<div class="zone-head"><span class="zn">' + zoneNoOf(zid) + '</span><h3>' + esc(z.name) + ' <small>도면 번호 ' + zoneNoOf(zid) + ' · ' + esc(z.sub || z.name) + '</small></h3></div>';
     /* 맨 위: 면적·가로·세로·둘레·북남서동 벽 길이 표 (도면 치수가 있을 때) */
     h += zoneDimTableHTML(zid);
+    /* 확인 완료 토글 — 수납이 없는 방도 이 단추로 확인 끝 표시 */
+    var zDoneNow = zoneDone(zid);
+    h += '<button type="button" class="zdone-btn' + (zDoneNow ? ' on' : '') + '" id="zoneDoneBtn" data-act="zoneDone" data-zone="' + zid + '" aria-pressed="' + zDoneNow + '"><b>이 공간 확인 완료 ✓</b><small>' + (zDoneNow ? '확인 끝 · 다시 누르면 풀려요' : '누르면 이 공간을 확인 끝으로 표시해요') + '</small></button>';
     /* ⓪ 치수 줄·세부 항목·견적 입력 (이 패널에서 바로 견적까지) */
     var pickedTasks = zoneTaskPicked(zid);
     var shareMap = zoneShareMap(null);
@@ -2890,6 +3057,8 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     h += '</div>';
     host.innerHTML = h;
     host.hidden = false;
+    host.classList.add('sheet');
+    setSheetOpen(true);
   }
   function copyZonePrompt(){
     var zid = state.openZone; if (!zid) return;
@@ -3163,6 +3332,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
 
   function applyAptPlan(rec){
     if (!rec) return;
+    var prevAptPlan = state.aptPlan;
     applyPreset(rec.plan.preset);
     var pp0 = presetById(rec.plan.preset);
     state.presetBand = pp0.band || state.presetBand;
@@ -3172,6 +3342,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     state.site.region = rec.region.key;
     state.site.apt = rec.complex.name;
     state.openZone = null; zoneMsg = '';
+    if (prevAptPlan !== rec.plan.id){ state.zoneDone = {}; state.zoneTouched = {}; }
     clearOverride();
     var ad = aptData(rec.plan.id);
     if (!ad){
@@ -3737,6 +3908,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
   var PRIMARY_SCOPE = { kitchen: 'kitchen', bath: 'bath', storage: 'storage', door: 'door', window: 'window', floor: 'floor', paper: 'paper' };
 
   function renderStep4(){
+    renderProgressPlan(4);
     var host = $('detailCards');
     if (!state.scope.length){
       host.innerHTML = '<div class="card"><p class="hint">2단계에서 고른 공사가 없어요. <button type="button" class="btn small" data-step="2">2단계 공사 범위 고르기</button> 누르고 공사를 골라 주세요.</p></div>';
@@ -3968,6 +4140,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     $('priceTable').innerHTML = h;
   }
   function renderStep5(){
+    renderProgressPlan(5);
     $('quoteSummary').innerHTML = quoteSummaryHTML();
     var ztc = $('zoneTaskCard');
     if (ztc){
@@ -4504,20 +4677,43 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     if (act === 'askPhotos'){ askPicklePhotos(); return; }
     if (act === 'togglePlanDims'){ state.showPlanDims = !state.showPlanDims; saveState(); renderStep3(); return; }
     if (act === 'bathLayout'){ setBathLayout(el.getAttribute('data-v')); return; }
-    if (act === 'shape'){ setShape(el.getAttribute('data-shape')); return; }
+    if (act === 'shape'){
+      if (state.step === 3 && state.openZone) markZoneTouched(state.openZone);
+      else if (state.step === 4) markZoneVisibleTouched('kitchen');
+      saveState(); setShape(el.getAttribute('data-shape')); return;
+    }
     if (act === 'zone'){
       var znew = el.getAttribute('data-zone');
       if (state.openZone !== znew){ state.zoneMainUp = 0; state.zoneMainCase = 0; state.zoneMainPub = 0; }
       state.openZone = znew;
       state.zoneGrade = state.grade;
       zoneMsg = '';
-      saveState(); renderStep3(); scrollToZonePanel(); return;
+      saveState(); renderStep3(); return;
+    }
+    if (act === 'gotoZone'){
+      var gz = el.getAttribute('data-zone'); if (!gz) return;
+      state.openZone = null; zoneMsg = '';
+      showStep(3, true);
+      scrollPlanIntoView();
+      state.openZone = gz; state.zoneGrade = state.grade;
+      saveState(); renderStep3(); return;
+    }
+    if (act === 'zoneDone'){
+      var zdZ = el.getAttribute('data-zone') || state.openZone; if (!zdZ) return;
+      if (!isObj(state.zoneDone)) state.zoneDone = {};
+      state.zoneDone[zdZ] = !state.zoneDone[zdZ];
+      saveState(); renderZonePanel(); refreshPlanHots(); return;
+    }
+    if (act === 'ppSummary'){
+      var ppd = el.closest('.progress-plan');
+      if (ppd){ (function(d){ setTimeout(function(){ ppOpen[d.getAttribute('data-where')] = !!d.open; }, 0); })(ppd); }
+      return;
     }
     if (act === 'zoneTask'){
       var ztZ = el.getAttribute('data-zone'), ztI = el.getAttribute('data-item');
       if (!ztZ || !ztI) return;
       toggleZoneTask(ztZ, ztI);
-      saveState(); renderZonePanel();
+      saveState(); renderZonePanel(); refreshPlanHots();
       return;
     }
     if (act === 'zoneTaskGroup'){
@@ -4562,8 +4758,10 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       if (!zc || !ztZone || !zv) return;
       setZoneTier(zc, ztZone, zv);
       if (zc === 'door' && ztZone === 'entry'){ state.doorGlass = ''; if (state.doorWidth > 0) applyAutoDoorSize(); }
+      if (state.step === 3 && state.openZone) markZoneTouched(state.openZone);
+      else if (state.step === 4) markZoneVisibleTouched(rowZoneToZid(zc, ztZone));
       clearOverride(); saveState();
-      if (state.step === 3) renderZonePanel(); else if (state.step === 4) renderStep4(); else if (state.step === 5) renderStep5();
+      if (state.step === 3){ renderZonePanel(); refreshPlanHots(); } else if (state.step === 4) renderStep4(); else if (state.step === 5) renderStep5();
       showToast('등급을 바꿨어요');
       return;
     }
@@ -4615,7 +4813,12 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       zoneMsg = ''; saveState(); renderZonePanel(); return;
     }
     if (act === 'copyZonePrompt'){ copyZonePrompt(); return; }
-    if (act === 'dim'){ stepDim(el.getAttribute('data-key'), Number(el.getAttribute('data-d'))); return; }
+    if (act === 'dim'){
+      var dk = el.getAttribute('data-key');
+      if (state.step === 3 && state.openZone) markZoneTouched(state.openZone);
+      else if (state.step === 4) markZoneVisibleTouched(zoneForDimKey(dk));
+      saveState(); stepDim(dk, Number(el.getAttribute('data-d'))); return;
+    }
     if (act === 'resetDim'){
       var rk = el.getAttribute('data-key');
       if (rk === 'floorPyeong' || rk === 'all'){ state.floorPyeongAuto = true; state.floorPyeong = state.area; }
@@ -4631,6 +4834,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       var cat = el.getAttribute('data-cat'), zone = el.getAttribute('data-zone'), v = el.getAttribute('data-v');
       setZoneTier(cat, zone, v);
       if (cat === 'door' && zone === 'entry'){ state.doorGlass = ''; if (state.doorWidth > 0) applyAutoDoorSize(); }
+      markZoneVisibleTouched(rowZoneToZid(cat, zone));
       clearOverride(); saveState();
       if (state.step === 4) renderStep4(); else if (state.step === 5) renderStep5();
       return;
@@ -4639,29 +4843,36 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       var kt = el.getAttribute('data-kind');
       setZoneTier('door', 'entry', kt);
       state.doorGlass = '';
+      markZoneVisibleTouched('entry');
       clearOverride(); saveState(); renderStep4(); return;
     }
     if (act === 'doorTier'){
       setZoneTier('door', 'entry', el.getAttribute('data-v'));
       state.doorGlass = '';
+      markZoneVisibleTouched('entry');
       clearOverride(); saveState(); renderStep4(); return;
     }
     if (act === 'doorSize'){
       state.doorSize = el.getAttribute('data-v');
       state.doorWidth = 0;
       state.doorGlass = '';
+      markZoneVisibleTouched('entry');
       clearOverride(); saveState(); renderStep4(); return;
     }
     if (act === 'doorGlass'){
       state.doorGlass = el.getAttribute('data-v');
+      markZoneVisibleTouched('entry');
       clearOverride(); saveState(); renderStep4(); return;
     }
     if (act === 'ztype'){
-      state.storageType[el.getAttribute('data-zone')] = el.getAttribute('data-v');
+      var ztz = el.getAttribute('data-zone');
+      state.storageType[ztz] = el.getAttribute('data-v');
+      markZoneVisibleTouched(rowZoneToZid('storage', ztz));
       clearOverride(); saveState(); renderStep4(); return;
     }
     if (act === 'addon'){
       toggleAddon(el.getAttribute('data-cat'), el.getAttribute('data-zone'), el.getAttribute('data-id'));
+      markZoneVisibleTouched(rowZoneToZid(el.getAttribute('data-cat'), el.getAttribute('data-zone')));
       clearOverride(); saveState();
       if (state.step === 4) renderStep4(); else if (state.step === 5) renderStep5();
       return;
@@ -4875,7 +5086,12 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     });
     $('allBtn').addEventListener('click', toggleAll);
     $('zoom').addEventListener('click', function(e){ if (e.target === $('zoom')) closeZoom(); });
-    document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !$('zoom').hidden) closeZoom(); });
+    $('sheetBackdrop').addEventListener('click', function(){ if (state.openZone){ state.openZone = null; zoneMsg = ''; saveState(); if (state.step === 3) renderStep3(); } });
+    document.addEventListener('keydown', function(e){
+      if (e.key !== 'Escape') return;
+      if (!$('zoom').hidden) closeZoom();
+      else if (state.openZone){ state.openZone = null; zoneMsg = ''; saveState(); if (state.step === 3) renderStep3(); }
+    });
   }
 
   function init(){
@@ -4927,7 +5143,9 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     totalStorageJa: totalStorageJa,
     totalWindowCnt: totalWindowCnt,
     zoneSizeLine: zoneSizeLine,
-    zoneWallGeom: zoneWallGeom
+    zoneWallGeom: zoneWallGeom,
+    zoneDone: zoneDone,
+    zoneDoneCount: zoneDoneCount
   };
   init();
 })();
