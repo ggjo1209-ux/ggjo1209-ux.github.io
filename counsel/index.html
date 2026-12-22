@@ -606,12 +606,10 @@ details.panel-details > summary small{font-weight:500; color:var(--sub); font-si
   .sheet-bar-row b{font-size:14px; font-weight:800; letter-spacing:-.02em; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
   .sheet-close{appearance:none; flex:none; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:999px; min-height:36px; padding:0 13px; font-size:12.5px; font-weight:800}
   .sheet-close:active{transform:scale(.97)}
-  .zdone-btn{appearance:none; width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px; text-align:left; border:1.5px solid var(--line); background:var(--card); color:var(--ink); border-radius:14px; padding:10px 12px; margin:10px 0 2px}
-  .zdone-btn b{font-size:14px; font-weight:800; letter-spacing:-.02em}
-  .zdone-btn small{font-size:11px; color:var(--sub); font-weight:600; line-height:1.3; text-align:right}
-  .zdone-btn.on{background:#E6F3EA; border-color:#1E8E52}
-  .zdone-btn.on b{color:#166B3E}
-  .zdone-btn:active{transform:scale(.99)}
+  .zstatus{display:block; border:1px solid var(--line); background:var(--card); color:var(--sub); border-radius:12px; padding:8px 11px; margin:8px 0 6px; font-size:12.5px; font-weight:700; line-height:1.45; word-break:keep-all; overflow-wrap:anywhere}
+  .zstatus b{font-weight:800; color:var(--ink)}
+  .zstatus.on{background:#E6F3EA; border-color:#1E8E52; color:#166B3E}
+  .zstatus.on b{color:#166B3E}
   .hot.done{border-color:#1E8E52; box-shadow:0 0 0 2px rgba(30,142,82,.32)}
   .hot.done::after{content:'✓'; position:absolute; right:-7px; top:-7px; width:14px; height:14px; border-radius:50%; background:#1E8E52; color:#fff; font-size:9px; font-weight:900; display:grid; place-items:center; border:1.5px solid #fff; line-height:1; box-shadow:0 1px 3px rgba(0,0,0,.25)}
   .hot.hot-mini.done::after{right:-7px; top:-7px; width:13px; height:13px; font-size:8.5px}
@@ -1081,7 +1079,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       conditions: { building: '', age: '', occupancy: '', access: [] },
       status: '', timing: '', visitDate: '', visitTime: '', visitMemo: '',
       planPhoto: null, sitePhotos: [],
-      openZone: null, zoneGrade: null, zonePhotos: {}, zoneTasks: {}, zoneWalls: {}, zoneDone: {}, zoneTouched: {}, dimSrc: {},
+      openZone: null, zoneGrade: null, zonePhotos: {}, zoneTasks: {}, zoneWalls: {}, dimBase: {}, shapeBase: null, dimSrc: {},
       zoneMainUp: 0, zoneMainCase: 0, zoneMainPub: 0,
       aptPlan: null, aptRegion: '', aptComplex: '', showPlanDims: true
     };
@@ -1121,8 +1119,10 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       if (!isObj(base.zonePhotos)) base.zonePhotos = {};
       if (!isObj(base.zoneTasks)) base.zoneTasks = {};
       if (!isObj(base.zoneWalls)) base.zoneWalls = {};
-      if (!isObj(base.zoneDone)) base.zoneDone = {};
-      if (!isObj(base.zoneTouched)) base.zoneTouched = {};
+      /* 예전 수동 확인 완료·터치 기록은 버린다 — 완료는 지금 선택 상태로만 다시 계산한다 */
+      delete base.zoneDone; delete base.zoneTouched;
+      if (!isObj(base.dimBase)) base.dimBase = {};
+      if (typeof base.shapeBase !== 'string') base.shapeBase = null;
       if (typeof base.openZone !== 'string') base.openZone = null;
       base.zoneGrade = (base.zoneGrade === 1 || base.zoneGrade === 2 || base.zoneGrade === 3) ? base.zoneGrade : null;
       if (!isObj(base.dimSrc)) base.dimSrc = {};
@@ -1865,6 +1865,8 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     state.paperRoom = p.paperRoom;
     state.wallLen = 0;
     state.dimSrc = {};
+    state.dimBase = {};
+    state.shapeBase = null;
   }
   function applyStepGrades(step){
     state.grade = step;
@@ -2556,32 +2558,144 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     var zz = zoneById(zid);
     return zz ? zz.no : 1;
   }
-  function zoneManualDone(zid){ return !!(isObj(state.zoneDone) && state.zoneDone[zid]); }
   function zoneHasWallPick(zid){
     if (!WALL_ZONES[zid]) return false;
     for (var wi = 0; wi < WALL_SIDES.length; wi++){ if (wallOn(zid, WALL_SIDES[wi][0])) return true; }
     return false;
   }
-  function zoneDone(zid){
-    if (zoneManualDone(zid)) return true;
-    if (zoneHasWallPick(zid)) return true;
-    if (zoneTaskPicked(zid).length > 0) return true;
-    if (isObj(state.zoneTouched) && state.zoneTouched[zid]) return true;
-    return false;
+  function zoneWallOverModified(zid){
+    if (!WALL_ZONES[zid]) return false;
+    var ws = wallStateOf(zid);
+    if (ws.over == null || !isFinite(Number(ws.over))) return false;
+    return Math.abs(Number(ws.over) - wallAutoJa(zid)) > 0.001;
   }
+  function zoneDimCurVal(key){
+    if (key === 'kLen') return round1(numOr(state.kLen, 0));
+    if (key === 'kitchenSub' || key === 'bathLw' || key === 'bathLd' || key === 'bathMw' || key === 'bathMd' || key === 'floorRoom' || key === 'paperRoom' || key === 'floorPyeong' || key === 'ceilPyeong' || key === 'wallPyeong' || key === 'wallLen' || key === 'ceilHeight' || key === 'area') return numOr(state[key], 0);
+    if (key.indexOf('storage.') === 0) return numOr(state.storage && state.storage[key.split('.')[1]], 0);
+    if (key.indexOf('window.') === 0) return numOr(state.window && state.window[key.split('.')[1]], 0);
+    if (key.indexOf('door.') === 0) return numOr(state.door && state.door[key.split('.')[1]], 0);
+    return null;
+  }
+  function zoneDimRecordBase(key){
+    if (!isObj(state.dimBase)) state.dimBase = {};
+    if (!Object.prototype.hasOwnProperty.call(state.dimBase, key)){
+      var cur = zoneDimCurVal(key);
+      if (cur != null) state.dimBase[key] = cur;
+    }
+  }
+  function zoneDimChanged(key){
+    if (!isObj(state.dimBase) || !Object.prototype.hasOwnProperty.call(state.dimBase, key)) return false;
+    var cur = zoneDimCurVal(key), base = Number(state.dimBase[key]);
+    if (cur == null || !isFinite(base)) return false;
+    return Math.abs(Number(cur) - base) > 0.001;
+  }
+  function roomZoneIds(){
+    var out = [];
+    Object.keys(ZONE_CTRL).forEach(function(z){
+      var ts = ZONE_CTRL[z].tiers || [];
+      for (var i = 0; i < ts.length; i++){ if ((ts[i][0] === 'floor' || ts[i][0] === 'paper') && ts[i][1] === 'room'){ out.push(z); return; } }
+    });
+    return out;
+  }
+  function dimKeyZoneIds(key){
+    var out = [];
+    Object.keys(ZONE_CTRL).forEach(function(z){ if ((ZONE_CTRL[z].dims || []).indexOf(key) >= 0) out.push(z); });
+    var zf = zoneForDimKey(key);
+    if (zf && out.indexOf(zf) < 0) out.push(zf);
+    return out;
+  }
+  function tierKeyZoneIds(catKey, key){
+    var out = [];
+    if (!PER_ZONE[catKey]){
+      if (catKey === 'kitchen' || catKey === 'window') out.push(catKey);
+      else if (catKey === 'door') out.push('entry');
+      return out;
+    }
+    Object.keys(ZONE_CTRL).forEach(function(z){
+      var ts = ZONE_CTRL[z].tiers || [];
+      for (var i = 0; i < ts.length; i++){ if (ts[i][0] === catKey && ts[i][1] === key && out.indexOf(z) < 0) out.push(z); }
+    });
+    var rz = rowZoneToZid(catKey, key);
+    if (rz && out.indexOf(rz) < 0 && (zoneById(rz) || visibleZoneIds().indexOf(rz) >= 0)) out.push(rz);
+    return out;
+  }
+  function tierKeyChanged(catKey, key){
+    var g = isObj(state.grades) && isObj(state.grades[catKey]) ? state.grades[catKey] : null;
+    if (!g) return false;
+    var curId = g[key];
+    if (!curId) return false;
+    var st = STEP_TIERS[state.grade || 2] || STEP_TIERS[2];
+    var def = st ? st[catKey] : null;
+    if (!def) return false;
+    return curId !== def;
+  }
+  function addonNameOf(catKey, aId){
+    var cat = CATMAP[catKey];
+    if (cat && Array.isArray(cat.addons)){
+      for (var i = 0; i < cat.addons.length; i++) if (cat.addons[i].id === aId) return cat.addons[i].name || aId;
+    }
+    return aId;
+  }
+  function addonZidsForZone(catKey, zid){
+    if (catKey === 'whole') return [];
+    if (catKey === 'kitchen' || catKey === 'window') return [catKey];
+    var rz = rowZoneToZid(catKey, zid);
+    if (rz && (zoneById(rz) || visibleZoneIds().indexOf(rz) >= 0)) return [rz];
+    if ((catKey === 'floor' || catKey === 'paper') && zid === 'room') return roomZoneIds();
+    return [];
+  }
+  /* 견적 체크 완료 이유 — 항상 지금 선택 상태(수납 벽·세부 항목·바꾼 견적 옵션)만으로 순수 계산 */
+  function zoneEstimateReasons(zid){
+    var reasons = [];
+    function add(x){ x = String(x || '').trim(); if (x && reasons.indexOf(x) < 0) reasons.push(x); }
+    zoneTaskPicked(zid).forEach(function(it){ add(it); });
+    if (WALL_ZONES[zid]){
+      WALL_SIDES.forEach(function(sd){ if (wallOn(zid, sd[0])) add(sd[2] + ' 벽 수납'); });
+      if (zoneWallOverModified(zid)) add('수납 자 수 수정');
+    }
+    Object.keys(isObj(state.dimBase) ? state.dimBase : {}).forEach(function(key){
+      if (!zoneDimChanged(key)) return;
+      if (dimKeyZoneIds(key).indexOf(zid) < 0) return;
+      var m = ZONE_DIM_META[key];
+      var lbl = m ? m[0] : (key === 'kitchenSub' ? '보조주방 칸 수' : '');
+      if (lbl) add(lbl + ' 변경');
+    });
+    if (ZONE_CTRL[zid] && ZONE_CTRL[zid].shape && typeof state.shapeBase === 'string' && state.shape !== state.shapeBase) add('주방 형태 ' + state.shape);
+    Object.keys(isObj(state.grades) ? state.grades : {}).forEach(function(catKey){
+      var g = state.grades[catKey]; if (!isObj(g)) return;
+      Object.keys(g).forEach(function(key){
+        if (!tierKeyChanged(catKey, key)) return;
+        if (tierKeyZoneIds(catKey, key).indexOf(zid) < 0) return;
+        var cat = CATMAP[catKey];
+        add((cat ? cat.name : catKey) + ' 등급 변경');
+      });
+    });
+    Object.keys(isObj(state.addons) ? state.addons : {}).forEach(function(k){
+      if (!state.addons[k]) return;
+      var p = k.split(':');
+      if (p.length < 3) return;
+      if (addonZidsForZone(p[0], p[1]).indexOf(zid) < 0) return;
+      add(addonNameOf(p[0], p[2]));
+    });
+    var stypeDef = { master: 'builtin', small1: 'builtin', small2: 'builtin', living: 'builtin', dress: 'dress', entry: 'entryGen' };
+    Object.keys(isObj(state.storageType) ? state.storageType : {}).forEach(function(sk){
+      var rz = rowZoneToZid('storage', sk);
+      if (rz !== zid) return;
+      if (storageTypeOf(sk) !== (stypeDef[sk] || 'builtin')) add('수납 종류 변경');
+    });
+    if (zid === 'bathL' || zid === 'bathM'){
+      var e = isObj(state.etc) ? state.etc[zid === 'bathL' ? 'l' : 'm'] : null;
+      if (e && (numOr(e.amt, 0) > 0 || String(e.note || '').trim())) add('기타 추가');
+    }
+    return reasons;
+  }
+  function isZoneEstimateComplete(zid){ return zoneEstimateReasons(zid).length > 0; }
+  function zoneDone(zid){ return isZoneEstimateComplete(zid); }
   function zoneDoneCount(){
     var vis = visibleZoneIds(), n = 0;
     vis.forEach(function(z){ if (zoneDone(z)) n++; });
     return n;
-  }
-  function markZoneTouched(zid){
-    if (!zid) return;
-    if (!isObj(state.zoneTouched)) state.zoneTouched = {};
-    state.zoneTouched[zid] = true;
-  }
-  function markZoneVisibleTouched(zid){
-    if (!zid) return;
-    if (visibleZoneIds().indexOf(zid) >= 0) markZoneTouched(zid);
   }
   function rowZoneToZid(cat, z){
     if (!z || z === '_') return null;
@@ -2643,7 +2757,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       var nm = zoneNameOf(zid);
       var done = zoneDone(zid);
       var cls = 'hot' + (mini ? ' hot-mini' : '') + (on ? ' on' : '') + (done ? ' done' : '');
-      h += '<button type="button" class="' + cls + '" data-act="' + (mini ? 'gotoZone' : 'zone') + '" data-zone="' + zid + '" data-done="' + (done ? '1' : '0') + '"' + (mini ? '' : ' aria-pressed="' + on + '"') + ' aria-label="' + no + '번 ' + esc(nm) + (mini ? ' 진행 도면에서 열기' : ' 구역 열기') + (done ? ' — 확인 완료' : '') + '" style="left:' + pct[0].toFixed(2) + '%; top:' + pct[1].toFixed(2) + '%">' + no + '</button>';
+      h += '<button type="button" class="' + cls + '" data-act="' + (mini ? 'gotoZone' : 'zone') + '" data-zone="' + zid + '" data-done="' + (done ? '1' : '0') + '"' + (mini ? '' : ' aria-pressed="' + on + '"') + ' aria-label="' + no + '번 ' + esc(nm) + (mini ? ' 진행 도면에서 열기' : ' 구역 열기') + (done ? ' — 견적 체크 완료' : '') + '" style="left:' + pct[0].toFixed(2) + '%; top:' + pct[1].toFixed(2) + '%">' + no + '</button>';
       if (!mini && state.showPlanDims && aptIsActive()){
         var drc = aptRoomRow(zid);
         if (drc){
@@ -2683,7 +2797,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     }
     var h = '<details class="progress-plan" id="progressPlanBox-' + where + '" data-where="' + where + '"' + (ppOpen[where] ? ' open' : '') + '>';
     h += '<summary data-act="ppSummary"><b>내 집 진행 도면</b><small>완료 ' + doneN + '/' + vis.length + '</small><span class="pp-arw" aria-hidden="true">▾</span></summary>';
-    h += '<div class="pp-body">' + stage + '<p class="pp-note">번호를 누르면 3단계에서 그 공간 서랍이 바로 열려요. 초록 ✓ 는 확인을 마친 공간이에요.</p></div>';
+    h += '<div class="pp-body">' + stage + '<p class="pp-note">번호를 누르면 3단계에서 그 공간 서랍이 바로 열려요. 초록 ✓ 는 견적 체크를 마친 공간이에요.</p></div>';
     h += '</details>';
     return h;
   }
@@ -2955,9 +3069,15 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     h += '<div class="zone-head"><span class="zn">' + zoneNoOf(zid) + '</span><h3>' + esc(z.name) + ' <small>도면 번호 ' + zoneNoOf(zid) + ' · ' + esc(z.sub || z.name) + '</small></h3></div>';
     /* 맨 위: 면적·가로·세로·둘레·북남서동 벽 길이 표 (도면 치수가 있을 때) */
     h += zoneDimTableHTML(zid);
-    /* 확인 완료 토글 — 수납이 없는 방도 이 단추로 확인 끝 표시 */
-    var zDoneNow = zoneDone(zid);
-    h += '<button type="button" class="zdone-btn' + (zDoneNow ? ' on' : '') + '" id="zoneDoneBtn" data-act="zoneDone" data-zone="' + zid + '" aria-pressed="' + zDoneNow + '"><b>이 공간 확인 완료 ✓</b><small>' + (zDoneNow ? '확인 끝 · 다시 누르면 풀려요' : '누르면 이 공간을 확인 끝으로 표시해요') + '</small></button>';
+    /* 확인 상태 띠 — 누르는 수동 단추가 아니라, 지금 고른 항목·수납 벽·견적 옵션으로만 순수하게 켜지고 꺼진다 */
+    var zReasons = zoneEstimateReasons(zid);
+    var zDoneNow = zReasons.length > 0;
+    if (zDoneNow){
+      var zrShow = zReasons.slice(0, 4).join('·') + (zReasons.length > 4 ? ' 외 ' + (zReasons.length - 4) + '개' : '');
+      h += '<div class="zstatus on" id="zoneEstimateStatus" role="status"><b>견적 체크 완료 ✓</b> <span>(고른 항목: ' + esc(zrShow) + ')</span></div>';
+    } else {
+      h += '<div class="zstatus" id="zoneEstimateStatus" role="status"><span>견적 체크 대기 — 아래 세부 항목·수납 벽·옵션 중 하나를 고르면 초록 ✓가 켜져요</span></div>';
+    }
     /* ⓪ 치수 줄·세부 항목·견적 입력 (이 패널에서 바로 견적까지) */
     var pickedTasks = zoneTaskPicked(zid);
     var shareMap = zoneShareMap(null);
@@ -3342,7 +3462,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     state.site.region = rec.region.key;
     state.site.apt = rec.complex.name;
     state.openZone = null; zoneMsg = '';
-    if (prevAptPlan !== rec.plan.id){ state.zoneDone = {}; state.zoneTouched = {}; }
+    if (prevAptPlan !== rec.plan.id){ state.dimBase = {}; state.shapeBase = null; }
     clearOverride();
     var ad = aptData(rec.plan.id);
     if (!ad){
@@ -4532,6 +4652,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
   function stepDim(key, dir){
     dir = dir > 0 ? 1 : -1;
     var d = dir;
+    zoneDimRecordBase(key);
     if (key === 'area'){ state.area = clamp(state.area + d, 8, 80); }
     else if (key === 'kLen'){ state.kLen = clamp(round1(state.kLen + d * 0.2), 1.2, 8.0); }
     else if (key === 'bathLw' || key === 'bathLd' || key === 'bathMw' || key === 'bathMd'){
@@ -4597,6 +4718,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
   }
   function setShape(v){
     if (SHAPE_NAMES.indexOf(v) < 0) return;
+    if (typeof state.shapeBase !== 'string') state.shapeBase = state.shape;
     state.shape = v;
     state.preset = 'custom';
     markManual(['shape']);
@@ -4678,8 +4800,6 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     if (act === 'togglePlanDims'){ state.showPlanDims = !state.showPlanDims; saveState(); renderStep3(); return; }
     if (act === 'bathLayout'){ setBathLayout(el.getAttribute('data-v')); return; }
     if (act === 'shape'){
-      if (state.step === 3 && state.openZone) markZoneTouched(state.openZone);
-      else if (state.step === 4) markZoneVisibleTouched('kitchen');
       saveState(); setShape(el.getAttribute('data-shape')); return;
     }
     if (act === 'zone'){
@@ -4697,12 +4817,6 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       scrollPlanIntoView();
       state.openZone = gz; state.zoneGrade = state.grade;
       saveState(); renderStep3(); return;
-    }
-    if (act === 'zoneDone'){
-      var zdZ = el.getAttribute('data-zone') || state.openZone; if (!zdZ) return;
-      if (!isObj(state.zoneDone)) state.zoneDone = {};
-      state.zoneDone[zdZ] = !state.zoneDone[zdZ];
-      saveState(); renderZonePanel(); refreshPlanHots(); return;
     }
     if (act === 'ppSummary'){
       var ppd = el.closest('.progress-plan');
@@ -4731,6 +4845,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       if (!isObj(state.zoneWalls[zwZ])) state.zoneWalls[zwZ] = {};
       state.zoneWalls[zwZ][zwS] = !state.zoneWalls[zwZ][zwS];
       state.zoneWalls[zwZ].over = null;
+      if (isObj(state.dimBase)) delete state.dimBase[WALL_ZONES[zwZ]];
       syncWallStorage(zwZ); clearOverride(); saveState();
       renderStep3();
       return;
@@ -4741,6 +4856,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       var curWa = wallEffJa(zwaZ);
       var wsA = wallStateOf(zwaZ);
       wsA.over = Math.max(0, Math.round((curWa + zwaD * 0.5) * 2) / 2);
+      if (isObj(state.dimBase)) delete state.dimBase[WALL_ZONES[zwaZ]];
       syncWallStorage(zwaZ); clearOverride(); saveState();
       renderStep3();
       return;
@@ -4749,6 +4865,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       var zwrZ = el.getAttribute('data-zone');
       if (!WALL_ZONES[zwrZ]) return;
       if (isObj(state.zoneWalls[zwrZ])) state.zoneWalls[zwrZ].over = null;
+      if (isObj(state.dimBase)) delete state.dimBase[WALL_ZONES[zwrZ]];
       syncWallStorage(zwrZ); clearOverride(); saveState();
       renderStep3();
       return;
@@ -4758,8 +4875,6 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       if (!zc || !ztZone || !zv) return;
       setZoneTier(zc, ztZone, zv);
       if (zc === 'door' && ztZone === 'entry'){ state.doorGlass = ''; if (state.doorWidth > 0) applyAutoDoorSize(); }
-      if (state.step === 3 && state.openZone) markZoneTouched(state.openZone);
-      else if (state.step === 4) markZoneVisibleTouched(rowZoneToZid(zc, ztZone));
       clearOverride(); saveState();
       if (state.step === 3){ renderZonePanel(); refreshPlanHots(); } else if (state.step === 4) renderStep4(); else if (state.step === 5) renderStep5();
       showToast('등급을 바꿨어요');
@@ -4815,8 +4930,6 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     if (act === 'copyZonePrompt'){ copyZonePrompt(); return; }
     if (act === 'dim'){
       var dk = el.getAttribute('data-key');
-      if (state.step === 3 && state.openZone) markZoneTouched(state.openZone);
-      else if (state.step === 4) markZoneVisibleTouched(zoneForDimKey(dk));
       saveState(); stepDim(dk, Number(el.getAttribute('data-d'))); return;
     }
     if (act === 'resetDim'){
@@ -4834,7 +4947,6 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       var cat = el.getAttribute('data-cat'), zone = el.getAttribute('data-zone'), v = el.getAttribute('data-v');
       setZoneTier(cat, zone, v);
       if (cat === 'door' && zone === 'entry'){ state.doorGlass = ''; if (state.doorWidth > 0) applyAutoDoorSize(); }
-      markZoneVisibleTouched(rowZoneToZid(cat, zone));
       clearOverride(); saveState();
       if (state.step === 4) renderStep4(); else if (state.step === 5) renderStep5();
       return;
@@ -4843,36 +4955,30 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       var kt = el.getAttribute('data-kind');
       setZoneTier('door', 'entry', kt);
       state.doorGlass = '';
-      markZoneVisibleTouched('entry');
       clearOverride(); saveState(); renderStep4(); return;
     }
     if (act === 'doorTier'){
       setZoneTier('door', 'entry', el.getAttribute('data-v'));
       state.doorGlass = '';
-      markZoneVisibleTouched('entry');
       clearOverride(); saveState(); renderStep4(); return;
     }
     if (act === 'doorSize'){
       state.doorSize = el.getAttribute('data-v');
       state.doorWidth = 0;
       state.doorGlass = '';
-      markZoneVisibleTouched('entry');
       clearOverride(); saveState(); renderStep4(); return;
     }
     if (act === 'doorGlass'){
       state.doorGlass = el.getAttribute('data-v');
-      markZoneVisibleTouched('entry');
       clearOverride(); saveState(); renderStep4(); return;
     }
     if (act === 'ztype'){
       var ztz = el.getAttribute('data-zone');
       state.storageType[ztz] = el.getAttribute('data-v');
-      markZoneVisibleTouched(rowZoneToZid('storage', ztz));
       clearOverride(); saveState(); renderStep4(); return;
     }
     if (act === 'addon'){
       toggleAddon(el.getAttribute('data-cat'), el.getAttribute('data-zone'), el.getAttribute('data-id'));
-      markZoneVisibleTouched(rowZoneToZid(el.getAttribute('data-cat'), el.getAttribute('data-zone')));
       clearOverride(); saveState();
       if (state.step === 4) renderStep4(); else if (state.step === 5) renderStep5();
       return;
@@ -5145,7 +5251,9 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     zoneSizeLine: zoneSizeLine,
     zoneWallGeom: zoneWallGeom,
     zoneDone: zoneDone,
-    zoneDoneCount: zoneDoneCount
+    zoneDoneCount: zoneDoneCount,
+    isZoneEstimateComplete: isZoneEstimateComplete,
+    zoneEstimateReasons: zoneEstimateReasons
   };
   init();
 })();
