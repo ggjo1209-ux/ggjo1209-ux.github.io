@@ -224,6 +224,19 @@ main{max-width:1240px; margin:0 auto; padding:12px 12px 24px}
 .hot::before{content:''; position:absolute; inset:-8px}
 .hot.on{background:var(--accent); border-color:#fff; box-shadow:0 0 0 2px rgba(31,58,95,.35)}
 .hot:active{transform:translate(-50%,-50%) scale(.93)}
+.hot-dim{position:absolute; transform:translate(-50%,15px); background:rgba(255,255,255,.94); color:var(--ink); font-size:10px; font-weight:800; line-height:1.2; padding:1px 4px; border-radius:6px; border:1px solid var(--line); white-space:nowrap; pointer-events:none; box-shadow:0 1px 2px rgba(0,0,0,.12); letter-spacing:-.02em}
+.hot-dim.miss{color:var(--warn); background:var(--warn-bg); border-color:var(--warn-line)}
+#planDimsBtn[aria-pressed="true"]{background:var(--accent-soft); border-color:var(--accent); color:var(--accent)}
+.zdim-tbl{width:100%; border-collapse:collapse; margin:0 0 6px; background:var(--soft); border-radius:10px; overflow:hidden; font-size:12px; table-layout:fixed}
+.zdim-tbl th{width:19%; text-align:left; font-weight:700; color:var(--sub); padding:5px 5px; font-size:11px; white-space:nowrap}
+.zdim-tbl td{width:31%; font-weight:800; padding:5px 5px; color:var(--ink); white-space:nowrap; font-size:11.5px}
+.zdim-tbl tr + tr th, .zdim-tbl tr + tr td{border-top:1px solid var(--line)}
+.zdim-tbl td.miss{color:var(--warn); font-weight:700; font-size:10.5px; white-space:normal; line-height:1.25}
+.zdim-note{margin:0 0 6px; font-size:11px; color:var(--sub); line-height:1.4}
+.plan-empty-note{margin:6px 2px 0; padding:9px 11px; border-radius:10px; background:var(--warn-bg); border:1px solid var(--warn-line); color:var(--ink); font-size:12px; font-weight:700; line-height:1.5}
+.dims-book-tbl-wrap{overflow-x:auto; -webkit-overflow-scrolling:touch}
+.dims-book-tbl th, .dims-book-tbl td{white-space:nowrap}
+.dims-book-tbl td.miss{color:var(--warn); font-weight:700; text-align:left}
 .plan-hot-hint{margin:6px 2px 0; font-size:11.5px; color:var(--sub); line-height:1.45}
 .plan-photo-note{margin:6px 0 0; padding:8px 10px; font-size:11.5px; color:var(--sub); line-height:1.5; background:var(--soft); border-radius:10px; text-align:left}
 .plan-stage.apt-stage{background:#FAF8F4; border-radius:10px; overflow:hidden}
@@ -576,9 +589,9 @@ details.panel-details > summary small{font-weight:500; color:var(--sub); font-si
   .dims-book{margin:10px 0 0;border:1px solid #e2dbcd;border-radius:12px;background:#fffdf8;padding:6px 10px}
   .dims-book summary{cursor:pointer;font-weight:700;font-size:14px;padding:4px 0}
   .dims-book summary small{font-weight:400;color:#8a7f6b;font-size:12px}
-  .dims-book-tbl{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
-  .dims-book-tbl th,.dims-book-tbl td{border-bottom:1px solid #efe7d7;padding:4px 3px;text-align:center}
-  .dims-book-tbl th{color:#7a6f5c;font-weight:600;font-size:12px}
+  .dims-book-tbl{width:100%;border-collapse:collapse;font-size:11px;margin-top:6px}
+  .dims-book-tbl th,.dims-book-tbl td{border-bottom:1px solid #efe7d7;padding:4px 2px;text-align:center}
+  .dims-book-tbl th{color:#7a6f5c;font-weight:600;font-size:10.5px}
   .dims-book-note{font-size:12px;color:#8a7f6b;margin:6px 0 0}
   .dims-book-act{margin-top:8px;display:flex;justify-content:flex-end}
 </style>
@@ -689,6 +702,7 @@ details.panel-details > summary small{font-weight:500; color:var(--sub); font-si
         <div class="plan-btns">
           <label class="btn small filebtn" for="planFile">도면 사진 불러오기</label>
           <input type="file" id="planFile" accept="image/*" hidden>
+          <button type="button" class="btn small" id="planDimsBtn" data-act="togglePlanDims" aria-pressed="false" hidden>치수 보이기</button>
           <button type="button" class="btn small" data-act="zoomPlan">크게 보기</button>
           <button type="button" class="btn small" id="planClearBtn" data-act="clearPlan" hidden>올린 도면 지우기</button>
         </div>
@@ -699,6 +713,11 @@ details.panel-details > summary small{font-weight:500; color:var(--sub); font-si
         <button type="button" class="btn small" data-act="askPickle">피클에게 이 아파트 도면 찾아 달라고 하기</button>
         <p class="apt-ask-msg" id="aptAskMsg" role="status" hidden></p>
         <div id="aptAskFallback" hidden><textarea class="num-in" id="aptAskText" rows="2" readonly></textarea></div>
+      </div>
+      <div class="apt-ask" id="aptPhotoAsk" hidden>
+        <button type="button" class="btn small" id="aptPhotoAskBtn" data-act="askPhotos">이 단지 사진 찾아 달라고 하기</button>
+        <p class="apt-ask-msg" id="aptPhotoAskMsg" role="status" hidden></p>
+        <div id="aptPhotoAskFallback" hidden><textarea class="num-in" id="aptPhotoAskText" rows="2" readonly></textarea></div>
       </div>
       <div class="plan-side">
         <ul class="dims" id="dimsList"></ul>
@@ -1026,7 +1045,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       planPhoto: null, sitePhotos: [],
       openZone: null, zoneGrade: null, zonePhotos: {}, zoneTasks: {}, zoneWalls: {}, dimSrc: {},
       zoneMainUp: 0, zoneMainCase: 0, zoneMainPub: 0,
-      aptPlan: null, aptRegion: '', aptComplex: ''
+      aptPlan: null, aptRegion: '', aptComplex: '', showPlanDims: false
     };
   }
   var state = makeDefaultState();
@@ -1077,6 +1096,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       if (typeof base.aptPlan !== 'string') base.aptPlan = null;
       if (typeof base.aptRegion !== 'string') base.aptRegion = '';
       if (typeof base.aptComplex !== 'string') base.aptComplex = '';
+      if (typeof base.showPlanDims !== 'boolean') base.showPlanDims = false;
       state = base;
       ensureGrades();
     } catch(e){ state = base; ensureGrades(); }
@@ -1221,7 +1241,23 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     if (!t || !DATA.storageTypes[t] || list.indexOf(t) < 0) t = list[0];
     return t;
   }
-  function zoneDefs(catKey){ return DATA.zdefs[catKey] || []; }
+  var STORAGE_EXTRA_DEFS = [['small3', '작은방 3'], ['small4', '작은방 4'], ['small5', '작은방 5'], ['small6', '작은방 6'], ['small7', '작은방 7'], ['small8', '작은방 8'], ['small9', '작은방 9']];
+  function storageExtraDefs(){
+    var out = [];
+    if (!isObj(state.storage)) return out;
+    STORAGE_EXTRA_DEFS.forEach(function(p){
+      if (Math.max(0, Math.round(numOr(state.storage[p[0]], 0) * 2) / 2) > 0) out.push({ id: p[0], name: p[1], unit: '자' });
+    });
+    return out;
+  }
+  function zoneDefs(catKey){
+    var base = DATA.zdefs[catKey] || [];
+    if (catKey === 'storage'){
+      var ex = storageExtraDefs();
+      if (ex.length) return base.concat(ex);
+    }
+    return base;
+  }
   function zoneQty(catKey, zid){
     if (catKey === 'bath'){ var c = bathCounts(); return zid === 'l' ? c.l : (zid === 'm' ? c.m : 0); }
     if (catKey === 'kitchen'){ if (zid === 'sub') return clamp(Math.round(numOr(state.kitchenSub, 0)), 0, 4); return 1; }
@@ -1795,6 +1831,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
   function totalStorageJa(){
     var t = 0;
     ['master', 'small1', 'small2', 'living', 'dress'].forEach(function(z){ t += Math.max(0, Math.round(numOr(state.storage[z], 0) * 2) / 2); });
+    ['small3', 'small4', 'small5', 'small6', 'small7', 'small8', 'small9'].forEach(function(z){ t += Math.max(0, Math.round(numOr(state.storage[z], 0) * 2) / 2); });
     return Math.round(t * 2) / 2;
   }
   function totalWindowCnt(){
@@ -1820,7 +1857,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
   /* ============================================================
      도면 구역 핫스팟·구역 카드·도면 치수 분석 도우미
      ============================================================ */
-  function zoneById(id){ for (var i = 0; i < ZONE_DEFS.length; i++) if (ZONE_DEFS[i].id === id) return ZONE_DEFS[i]; if (ZONE_EXTRA_NAMES[id]) return { id: id, no: 10, name: ZONE_EXTRA_NAMES[id], sub: '여분 공간', cats: ['storage', 'floor', 'paper'], gp: 3, angles: '문에서 안쪽을 바라보는 구도, 방 전체와 창문이 함께 보이게' }; return null; }
+  function zoneById(id){ for (var i = 0; i < ZONE_DEFS.length; i++) if (ZONE_DEFS[i].id === id) return ZONE_DEFS[i]; if (ZONE_EXTRA_NAMES[id]) return { id: id, no: 10, name: ZONE_EXTRA_NAMES[id], sub: '여분 공간', cats: ['storage', 'floor', 'paper'], gp: 3, angles: '문에서 안쪽을 바라보는 구도, 방 전체와 창문이 함께 보이게' }; if (/^space\d+$/.test(String(id))){ var sn = parseInt(String(id).slice(5), 10); return { id: id, no: sn, name: '공간 ' + sn, sub: '여분 공간', cats: ['storage', 'floor', 'paper'], gp: 3, angles: '문에서 안쪽을 바라보는 구도, 방 전체와 창문이 함께 보이게' }; } return null; }
   function zoneArray(zid){
     if (!isObj(state.zonePhotos)) state.zonePhotos = {};
     if (!Array.isArray(state.zonePhotos[zid])) state.zonePhotos[zid] = [];
@@ -1921,6 +1958,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     if (catKey === 'bath') return [rowId === 'l' ? 'bathL' : 'bathM'];
     if (catKey === 'storage'){
       var map = { master: 'master', small1: 'small', small2: (zoneById('small2') ? 'small2' : 'small'), living: 'living', entry: 'entry', dress: 'storage' };
+      if (/^small[3-9]$/.test(rowId)) return [rowId];
       return [map[rowId] || '_common'];
     }
     if (catKey === 'window') return ['window'];
@@ -2012,7 +2050,10 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     if (zid === 'entry') return gp + '현관 신발장 ' + Math.round(numOr(state.storage.entry, 0)) + '칸 · 현관 중문 ' + Math.round(numOr(state.door.entry, 0)) + '짝 · 방문·욕실문 ' + Math.round(numOr(state.door.room, 0)) + '짝';
     if (zid === 'storage') return gp + '드레스룸 ' + Math.round(numOr(state.storage.dress, 0)) + '자 · 거실 수납 ' + Math.round(numOr(state.storage.living, 0)) + '자 · 붙박이장 합계 ' + totalStorageJa() + '자';
     if (zid === 'window') return gp + '창호 ' + totalWindowCnt() + '틀 · 거실 ' + Math.round(numOr(state.window.living, 0)) + '틀 · 안방 ' + Math.round(numOr(state.window.master, 0)) + '틀';
-    return gp + zoneDimsRows(zid).map(function(r){ return r[0] + ' ' + zoneDimText(r); }).join(' · ');
+    var exRows = zoneDimsRows(zid).filter(function(r){ return ['방 면적', '가로 × 세로', '벽 둘레'].indexOf(r[0]) < 0; });
+    var exTxt = exRows.map(function(r){ return r[0] + ' ' + zoneDimText(r); }).join(' · ');
+    var gBase = gp.replace(/ · $/, '');
+    return exTxt ? (gBase ? gBase + ' · ' + exTxt : exTxt) : gBase;
   }
   function zoneQuoteInputHTML(zid){
     var ctrl = ZONE_CTRL[zid] || { dims: [], tiers: [] };
@@ -2050,11 +2091,11 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     return h;
   }
   /* ---- 수납 벽 고르기(방 패널) — 도면 방 크기로 벽 길이·자 수를 계산 ---- */
-  var WALL_ZONES = { master: 'storage.master', small: 'storage.small1', small2: 'storage.small2', storage: 'storage.dress', entry: 'storage.entry' };
-  var WALL_ZONES_EXTRA = { small3: 'storage.small2' };
-  var WALL_SIDES = [['top', '위쪽 벽'], ['bottom', '아래쪽 벽'], ['left', '왼쪽 벽'], ['right', '오른쪽 벽']];
+  var WALL_ZONES = { master: 'storage.master', small: 'storage.small1', small2: 'storage.small2', small3: 'storage.small3', small4: 'storage.small4', small5: 'storage.small5', small6: 'storage.small6', small7: 'storage.small7', small8: 'storage.small8', small9: 'storage.small9', living: 'storage.living', storage: 'storage.dress', entry: 'storage.entry' };
+  var WALL_ZONES_EXTRA = {};
+  var WALL_SIDES = [['top', '북(위)', '북'], ['bottom', '남(아래)', '남'], ['left', '서(왼쪽)', '서'], ['right', '동(오른쪽)', '동']];
   var ZONEGEOM = null, ZONEGEOM_LOADING = false, ZONEGEOM_WAITERS = [];
-  var WALL_FALLBACK_GEOM = { master: { w: 3.6, d: 3.4 }, small: { w: 3.0, d: 2.8 }, small2: { w: 2.8, d: 2.6 }, storage: { w: 1.8, d: 1.2 }, entry: { w: 1.8, d: 1.5 } };
+  var WALL_FALLBACK_GEOM = { master: { w: 3.6, d: 3.4 }, small: { w: 3.0, d: 2.8 }, small2: { w: 2.8, d: 2.6 }, living: { w: 5.0, d: 4.0 }, storage: { w: 1.8, d: 1.2 }, entry: { w: 1.8, d: 1.5 } };
   function loadZoneGeom(cb){
     if (ZONEGEOM){ if (cb) cb(); return; }
     if (cb) ZONEGEOM_WAITERS.push(cb);
@@ -2072,6 +2113,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       var hrw = aptRoomRow(zid);
       var g = (hrw && hrw.w > 0 && hrw.d > 0) ? { w: hrw.w, d: hrw.d, area: hrw.area, perimeter: hrw.wall, walls: hrw.walls } : null;
       if (isObj(g) && g.w > 0 && g.d > 0) return g;
+      if (hrw) return { missing: true };
       var fb = WALL_FALLBACK_GEOM[zid] || null; return fb ? { w: fb.w, d: fb.d, fallback: true } : null;
     }
     var f2 = WALL_FALLBACK_GEOM[zid] || null;
@@ -2084,7 +2126,8 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
   }
   function wallOn(zid, side){ var ws = wallStateOf(zid); return !!ws[side]; }
   function wallLenOf(zid, side, geom){
-    var g = geom || zoneWallGeom(zid); if (!g) return 0;
+    var g = geom || zoneWallGeom(zid); if (!g || g.missing) return 0;
+    if (g.walls && g.walls[side] != null && Number(g.walls[side]) > 0) return Number(g.walls[side]);
     return (side === 'top' || side === 'bottom') ? g.w : g.d;
   }
   function wallAutoJa(zid){
@@ -2104,7 +2147,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     WALL_SIDES.forEach(function(sd){
       if (!wallOn(zid, sd[0])) return; any = true;
       var len = wallLenOf(zid, sd[0], g);
-      parts.push(sd[1].replace(' 벽', '') + ' ' + (Math.round((len / 0.303) * 2) / 2) + '자');
+      parts.push(sd[2] + ' ' + (Math.round((len / 0.303) * 2) / 2) + '자');
     });
     return any ? parts.join('·') : '';
   }
@@ -2116,7 +2159,15 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       /* 현관 신발장은 '칸' 단위 — 1칸 0.6미터 기준으로 환산(추정) */
       state.storage.entry = Math.max(0, Math.round((ja * 0.303) / 0.6));
     } else {
-      state.storage[key.split('.')[1]] = Math.max(0, ja);
+      var sk = key.split('.')[1];
+      state.storage[sk] = Math.max(0, ja);
+      if (/^small[3-9]$/.test(sk)){
+        if (!isObj(state.grades)) state.grades = {};
+        if (!isObj(state.grades.storage)) state.grades.storage = {};
+        if (!state.grades.storage[sk]) state.grades.storage[sk] = (STEP_TIERS[state.grade] || STEP_TIERS[2]).storage;
+        if (!isObj(state.storageType)) state.storageType = {};
+        if (!state.storageType[sk]) state.storageType[sk] = 'builtin';
+      }
     }
     if (!isObj(state.zoneWalls)) state.zoneWalls = {};
     if (!isObj(state.zoneWalls[zid])) state.zoneWalls[zid] = {};
@@ -2127,19 +2178,29 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
   function zoneWallHTML(zid){
     if (!WALL_ZONES[zid]) return '';
     var g = zoneWallGeom(zid); if (!g) return '';
+    if (g.missing){
+      return '<div class="zwall-block" id="zoneWalls"><div class="ztier-h">수납 벽 고르기</div><p class="zphoto-meta" style="margin:0">도면에 이 공간의 벽 길이가 없어 현장 실측이 필요해요 — 실측한 뒤 위 수납 칸 수로 정해 주세요.</p></div>';
+    }
     var ws = wallStateOf(zid);
     var auto = wallAutoJa(zid), eff = wallEffJa(zid);
     var modified = (ws.over != null && isFinite(Number(ws.over)));
-    var h = '<div class="zwall-block" id="zoneWalls"><div class="ztier-h">수납 벽 고르기 <small>켜진 벽의 자 수가 ' + esc(zoneNameOf(zid) === '현관' ? '신발장 칸 수' : '붙박이장 자 수') + '로 들어가요</small></div>';
+    var isEntry = zid === 'entry', isLiving = zid === 'living';
+    var unitName = isEntry ? '신발장 칸 수' : (isLiving ? '거실 수납장 자 수' : '붙박이장 자 수');
+    var picked = 0;
+    WALL_SIDES.forEach(function(sd){ if (wallOn(zid, sd[0])) picked++; });
+    var h = '<div class="zwall-block" id="zoneWalls"><div class="ztier-h">수납 벽 고르기 <small>북(위)·남(아래)·서(왼쪽)·동(오른쪽) 벽을 눌러 고르면 ' + unitName + '(으)로 들어가요</small></div>';
     h += '<div class="zwall-grid">';
     WALL_SIDES.forEach(function(sd){
       var side = sd[0], len = wallLenOf(zid, side, g), on = wallOn(zid, side);
-      h += '<button type="button" class="zwall' + (on ? ' on' : '') + '" data-act="zoneWall" data-zone="' + zid + '" data-side="' + side + '" aria-pressed="' + on + '"><b>' + sd[1] + '</b><span>' + round1(len).toFixed(1) + '미터 · 약 ' + (Math.round((len / 0.303) * 2) / 2) + '자</span></button>';
+      var ja = Math.round((len / 0.303) * 2) / 2;
+      h += '<button type="button" class="zwall' + (on ? ' on' : '') + '" data-act="zoneWall" data-zone="' + zid + '" data-side="' + side + '" aria-pressed="' + on + '" aria-label="' + sd[1] + ' 벽 ' + round1(len).toFixed(1) + '미터, 약 ' + ja + '자"><b>' + sd[1] + '</b><span>' + round1(len).toFixed(1) + '미터 · 약 ' + ja + '자</span></button>';
     });
     h += '</div>';
-    var sumTxt = '자동 ' + auto + '자';
-    if (modified) sumTxt = '자동 ' + auto + '자 → ' + eff + '자(수정)';
-    h += '<div class="zwall-sum" id="zoneWallSum"><span>' + sumTxt + (wallBreakdownText(zid) ? ' · ' + wallBreakdownText(zid) : '') + '</span>';
+    var bil = wallBreakdownText(zid);
+    var sumTxt = '벽을 고르면 들어가는 자 수가 바로 나와요';
+    if (picked > 0) sumTxt = '합계 ' + auto + '자' + (picked > 1 ? ' (고른 벽 ' + picked + '개)' : '') + (bil ? ' — ' + bil : '');
+    if (modified) sumTxt = (picked > 0 ? '합계 ' + auto + '자' : '자동 0자') + ' → ' + eff + '자(수정)';
+    h += '<div class="zwall-sum" id="zoneWallSum"><span>' + sumTxt + '</span>';
     h += '<span class="zwall-adj"><button type="button" data-act="zoneWallAdj" data-zone="' + zid + '" data-d="-1" aria-label="수납 자 수 0.5자 줄이기">−</button><button type="button" data-act="zoneWallAdj" data-zone="' + zid + '" data-d="1" aria-label="수납 자 수 0.5자 늘리기">＋</button></span></div>';
     if (modified) h += '<button type="button" class="btn small" data-act="zoneWallReset" data-zone="' + zid + '">자동 값으로 되돌리기</button>';
     h += '<p class="zphoto-meta">1자 = 0.303미터 · 문·창 자동 차감 0 (도면에 문·창 좌표 없음 — 실측 때 − ＋로 줄이세요)</p>';
@@ -2277,8 +2338,13 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       if (!r.no) return;
       var t = r.no + '번 ' + r.name;
       if (r.area != null) t += ' ' + round1(r.area) + '㎡';
-      if (r.w && r.d) t += ' ' + round1(r.w).toFixed(1) + '×' + round1(r.d).toFixed(1) + '미터';
-      if (r.wall) t += ' 벽 둘레 ' + round1(r.wall).toFixed(1) + '미터';
+      if (r.w && r.d){
+        t += ' ' + round1(r.w).toFixed(1) + '×' + round1(r.d).toFixed(1) + '미터';
+        if (r.wall) t += ' 벽 둘레 ' + round1(r.wall).toFixed(1) + '미터';
+        if (isObj(r.walls)) t += ' (북 ' + round1(r.walls.top).toFixed(1) + ' · 남 ' + round1(r.walls.bottom).toFixed(1) + ' · 서 ' + round1(r.walls.left).toFixed(1) + ' · 동 ' + round1(r.walls.right).toFixed(1) + ')미터';
+      } else {
+        t += ' 현장 실측 필요';
+      }
       out.push(t);
     });
     return out.join('\n');
@@ -2298,18 +2364,39 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
   function aptDimsBookHTML(){
     if (!aptIsActive()) return '';
     var d = aptData(state.aptPlan);
-    if (!d) return '<details class="dims-book"><summary>도면 치수 장부 <small>번호·공간·면적·가로·세로·벽 둘레</small></summary><p class="dims-book-note">도면 치수를 불러오는 중이에요…</p></details>';
+    if (!d) return '<details class="dims-book"><summary>도면 치수 장부 <small>번호·공간·면적·가로·세로·둘레·북남서동 벽</small></summary><p class="dims-book-note">도면 치수를 불러오는 중이에요…</p></details>';
+    function cv(v){ return (v != null && v > 0) ? round1(v).toFixed(1) : '—'; }
     var rows = '';
+    var cnt = 0;
     (d.rooms || []).forEach(function(r){
       if (!r.no) return;
-      rows += '<tr><td>' + esc(String(r.no)) + '</td><td>' + esc(r.name) + '</td><td>' + (r.area != null ? round1(r.area) + '㎡' : '—') + '</td><td>' + (r.w && r.d ? round1(r.w).toFixed(1) : '—') + '</td><td>' + (r.w && r.d ? round1(r.d).toFixed(1) : '—') + '</td><td>' + (r.wall ? round1(r.wall).toFixed(1) : '—') + '</td></tr>';
+      cnt++;
+      var wl = isObj(r.walls) ? r.walls : {};
+      var dims;
+      if (r.w && r.d){
+        dims = '<td>' + round1(r.w).toFixed(1) + '</td><td>' + round1(r.d).toFixed(1) + '</td><td>' + (r.wall ? round1(r.wall).toFixed(1) : '—') + '</td>'
+          + '<td>' + cv(wl.top) + '</td><td>' + cv(wl.bottom) + '</td><td>' + cv(wl.left) + '</td><td>' + cv(wl.right) + '</td>';
+      } else {
+        dims = '<td colspan="7" class="miss">현장 실측 필요</td>';
+      }
+      rows += '<tr><td>' + esc(String(r.no)) + '</td><td>' + esc(r.name) + '</td><td>' + (r.area != null ? round1(r.area) + '㎡' : '—') + '</td>' + dims + '</tr>';
     });
+    if (!cnt){
+      return '<details class="dims-book"><summary>도면 치수 장부 <small>번호·공간·면적·가로·세로·둘레·북남서동 벽</small></summary><p class="dims-book-note">이 도면에는 방 이름·구분 정보가 없어 번호와 치수를 붙일 수 없어요 — 현장 실측 필요.</p></details>';
+    }
     var un = (d.rooms || []).filter(function(r){ return !r.no && r.area != null; });
     var unTxt = un.length ? ('<p class="dims-book-note">(미표시) ' + un.map(function(r){ return round1(r.area) + '㎡'; }).join(' · ') + ' — 2.5㎡ 미만이라 번호를 붙이지 않았어요.</p>') : '';
-    return '<details class="dims-book"><summary>도면 치수 장부 <small>번호·공간·면적·가로·세로·벽 둘레</small></summary>'
-      + '<table class="dims-book-tbl"><thead><tr><th>번호</th><th>공간</th><th>면적</th><th>가로(미터)</th><th>세로(미터)</th><th>벽 둘레(미터)</th></tr></thead><tbody>' + rows + '</tbody></table>'
+    return '<details class="dims-book"><summary>도면 치수 장부 <small>번호·공간·면적·가로·세로·둘레·북·남·서·동 벽</small></summary>'
+      + '<div class="dims-book-tbl-wrap"><table class="dims-book-tbl"><thead><tr><th>번호</th><th>공간</th><th>면적</th><th>가로</th><th>세로</th><th>둘레</th><th>북</th><th>남</th><th>서</th><th>동</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+      + '<p class="dims-book-note">치수 단위는 미터 · 북=위, 남=아래, 서=왼쪽, 동=오른쪽 벽 길이</p>'
       + unTxt
       + '<div class="dims-book-act"><button type="button" class="btn small" data-act="copyDimsBook">도면 치수 복사</button></div></details>';
+  }
+  function aptNoHotNote(){
+    if (!aptIsActive()) return '';
+    var d = aptData(state.aptPlan); if (!d) return '';
+    if (d.hots && Object.keys(d.hots).length) return '';
+    return '<p class="plan-empty-note" id="aptNoHotsNote">이 도면에는 방 이름·구분 정보가 없어 공간 번호를 표시할 수 없어요. 현장 실측으로 치수를 확인해 주세요.</p>';
   }
   function aptIsActive(){ return !state.planPhoto && !!aptRec(); }
   function planBasisLabel(){
@@ -2430,6 +2517,15 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       var no = zoneNoOf(zid);
       var nm = zoneNameOf(zid);
       h += '<button type="button" class="hot' + (on ? ' on' : '') + '" data-act="zone" data-zone="' + zid + '" aria-pressed="' + on + '" aria-label="' + no + '번 ' + esc(nm) + ' 구역 열기" style="left:' + pct[0].toFixed(2) + '%; top:' + pct[1].toFixed(2) + '%">' + no + '</button>';
+      if (state.showPlanDims && aptIsActive()){
+        var drc = aptRoomRow(zid);
+        if (drc){
+          var dtxt, dcls = '';
+          if (drc.w > 0 && drc.d > 0) dtxt = round1(drc.w).toFixed(1) + '×' + round1(drc.d).toFixed(1) + 'm';
+          else { dtxt = '현장 실측 필요'; dcls = ' miss'; }
+          h += '<span class="hot-dim' + dcls + '" style="left:' + pct[0].toFixed(2) + '%; top:' + pct[1].toFixed(2) + '%">' + dtxt + '</span>';
+        }
+      }
       if (on){
         var rc = aptIsActive() ? aptRoomRow(zid) : null;
         var dl = rc ? roomDimLine(rc) : '';
@@ -2654,6 +2750,25 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       if (r.top > window.innerHeight - 160 || r.top < 0) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     } catch(e){}
   }
+  function zoneDimTableHTML(zid){
+    if (!aptIsActive()) return '';
+    var hr = aptRoomRow(zid);
+    if (!hr) return '';
+    function mv(v){ return (v != null && Number(v) > 0) ? round1(v).toFixed(1) + '미터' : '현장 실측 필요'; }
+    var wl = isObj(hr.walls) ? hr.walls : {};
+    var miss = !(hr.w > 0 && hr.d > 0);
+    var h = '<div class="zone-blk" id="zoneDimTable" style="border-top:0; padding-top:0; margin-top:0">';
+    h += '<h4>이 공간 치수 <small>도면에서 읽은 값 · 북(위)·남(아래)·서(왼쪽)·동(오른쪽) 벽</small></h4>';
+    h += '<table class="zdim-tbl" aria-label="이 공간 치수 표"><tbody>';
+    h += '<tr><th>면적</th><td' + (hr.area == null ? ' class="miss"' : '') + '>' + (hr.area != null ? round1(hr.area) + '㎡' : '현장 실측 필요') + '</td><th>가로</th><td' + (miss ? ' class="miss"' : '') + '>' + mv(hr.w) + '</td></tr>';
+    h += '<tr><th>세로</th><td' + (miss ? ' class="miss"' : '') + '>' + mv(hr.d) + '</td><th>둘레</th><td' + ((hr.wall == null || hr.wall <= 0) ? ' class="miss"' : '') + '>' + mv(hr.wall) + '</td></tr>';
+    h += '<tr><th>북(위)</th><td' + (wl.top == null ? ' class="miss"' : '') + '>' + mv(wl.top) + '</td><th>남(아래)</th><td' + (wl.bottom == null ? ' class="miss"' : '') + '>' + mv(wl.bottom) + '</td></tr>';
+    h += '<tr><th>서(왼쪽)</th><td' + (wl.left == null ? ' class="miss"' : '') + '>' + mv(wl.left) + '</td><th>동(오른쪽)</th><td' + (wl.right == null ? ' class="miss"' : '') + '>' + mv(wl.right) + '</td></tr>';
+    h += '</tbody></table>';
+    if (miss) h += '<p class="zdim-note">도면에 이 공간 치수가 없어 현장 실측이 필요해요 — 실측한 치수로 계산해 주세요.</p>';
+    h += '</div>';
+    return h;
+  }
   function renderZonePanel(){
     var host = $('zonePanel'); if (!host) return;
     var zid = state.openZone;
@@ -2666,6 +2781,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     if ([1, 2, 3].indexOf(gStep) < 0) gStep = 2;
     var gphoto = zoneGradePhoto(zid, gStep);
     var dims = zoneDimsRows(zid);
+    if (aptIsActive()) dims = dims.filter(function(r){ return ['방 면적', '가로 × 세로', '벽 둘레'].indexOf(r[0]) < 0; });
     var upIdx = Math.round(numOr(state.zoneMainUp, 0)); if (upIdx < 0 || upIdx >= photos.length) upIdx = 0;
     var upHtml = '<label class="btn small filebtn" for="zphotoCam">카메라로 찍기</label>'
       + '<input type="file" id="zphotoCam" accept="image/*" capture="environment" data-zphoto="' + zid + '" hidden>'
@@ -2673,6 +2789,8 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       + '<input type="file" id="zphotoPick" accept="image/*" multiple data-zphoto="' + zid + '" hidden>';
     var h = '';
     h += '<div class="zone-head"><span class="zn">' + zoneNoOf(zid) + '</span><h3>' + esc(z.name) + ' <small>도면 번호 ' + zoneNoOf(zid) + ' · ' + esc(z.sub || z.name) + '</small></h3><button type="button" class="btn small" data-act="zoneClose">닫기</button></div>';
+    /* 맨 위: 면적·가로·세로·둘레·북남서동 벽 길이 표 (도면 치수가 있을 때) */
+    h += zoneDimTableHTML(zid);
     /* ⓪ 치수 줄·세부 항목·견적 입력 (이 패널에서 바로 견적까지) */
     var pickedTasks = zoneTaskPicked(zid);
     var shareMap = zoneShareMap(null);
@@ -2747,9 +2865,11 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     if (zoneMsg) h += '<div class="zphoto-warn" id="zonePhotoNotice" role="alert">' + esc(zoneMsg) + '</div>';
     h += '</div>';
     /* 지금 치수 */
-    h += '<div class="zone-sec"><h4>지금 치수 <small>‘도면에서 읽은 치수’와 같은 값이에요</small></h4><ul class="zone-dims">' + dims.map(function(r){
-      return '<li><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + (anyEst(r[2]) ? ' <em class="est">추정</em>' : '') + '</b></li>';
-    }).join('') + '</ul></div>';
+    if (dims.length){
+      h += '<div class="zone-sec"><h4>지금 치수 <small>‘도면에서 읽은 치수’와 같은 값이에요</small></h4><ul class="zone-dims">' + dims.map(function(r){
+        return '<li><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + (anyEst(r[2]) ? ' <em class="est">추정</em>' : '') + '</b></li>';
+      }).join('') + '</ul></div>';
+    }
     /* 등급별 예상 모습 */
     h += '<div class="zone-sec"><h4>등급별 예상 모습 <small>눌러서 1·2·3단계를 바꿔 볼 수 있어요</small></h4><div class="zgrade-chips" role="group" aria-label="등급별 예상 모습 단계 고르기">';
     [1, 2, 3].forEach(function(st){
@@ -3174,6 +3294,47 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       if (fallbackCopy(txt)) ok(); else fail();
     }
   }
+  /* ---- 이 단지 사진 찾아 달라고 하기 — 공간 사진(공사 전·후)이 없을 때만 뜨는 단추 ---- */
+  function aptSpacePhotoCount(){
+    var e = aptPhotoEntry(); if (!e) return 0;
+    var rooms = isObj(e.rooms) ? e.rooms : {}, n = 0;
+    Object.keys(rooms).forEach(function(k){ if (Array.isArray(rooms[k])) n += rooms[k].length; });
+    if (Array.isArray(e.common)) n += e.common.length;
+    return n;
+  }
+  function renderAptPhotoAsk(){
+    var box = $('aptPhotoAsk'); if (!box) return;
+    var msg = $('aptPhotoAskMsg');
+    if (!aptIsActive() || !aptRec()){ box.hidden = true; if (msg) msg.hidden = true; return; }
+    if (!PHOTOS){ loadPhotos(function(){ renderAptPhotoAsk(); }); box.hidden = true; return; }
+    var none = aptSpacePhotoCount() === 0;
+    box.hidden = !none;
+    if (!none && msg) msg.hidden = true;
+  }
+  function askPicklePhotos(){
+    var msg = $('aptPhotoAskMsg'), fb = $('aptPhotoAskFallback'), ta = $('aptPhotoAskText');
+    if (!msg) return;
+    var rec = aptRec();
+    if (!rec){ showToast('먼저 아파트 단지·평형을 골라 주세요'); return; }
+    fb.hidden = true;
+    var txt = rec.region.key + ' ' + rec.complex.name + ' ' + rec.plan.area + ' 공사 전·후 공간 사진(부엌·욕실·안방·작은방·거실·현관) 찾아서 상담 프로세스에 넣어 줘.';
+    function ok(){
+      msg.className = 'apt-ask-msg';
+      msg.textContent = '복사됐어요! 피클 채팅방에 붙여넣기만 하시면 사진을 찾아 넣어 드려요.';
+      msg.hidden = false;
+    }
+    function fail(){
+      msg.className = 'apt-ask-msg warn';
+      msg.textContent = '복사가 막혔어요. 아래 글을 길게 눌러 전체 선택한 뒤 복사해 주세요.';
+      msg.hidden = false;
+      if (ta){ ta.value = txt; fb.hidden = false; }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(ok, function(){ if (fallbackCopy(txt)) ok(); else fail(); });
+    } else {
+      if (fallbackCopy(txt)) ok(); else fail();
+    }
+  }
   function renderStep3(){
     /* 현장 입력값 */
     $('aptName').value = state.site.apt || '';
@@ -3184,6 +3345,8 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     /* 도면 패널 */
     var hasPhoto = !!state.planPhoto;
     $('planClearBtn').hidden = !hasPhoto;
+    var pdb = $('planDimsBtn');
+    if (pdb){ pdb.hidden = !aptIsActive(); pdb.setAttribute('aria-pressed', state.showPlanDims ? 'true' : 'false'); }
     var planKey = state.preset;
     if (!PLANS[planKey]) planKey = 'p34';
     if (hasPhoto){
@@ -3195,7 +3358,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       var nvis = visibleZoneIds().length;
       $('planTitle').childNodes[0].nodeValue = '아파트 도면 ';
       $('planName').textContent = ar.complex.name + ' ' + ar.plan.area + ' · 전용 ' + ar.plan.epy + '평';
-      $('planWrap').innerHTML = '<div class="plan-stage apt-stage"><img class="apt-plan-img" src="' + esc(ar.plan.img) + '" alt="' + esc(ar.complex.name + ' ' + ar.plan.area + ' 도면') + '">' + zoneHotsHTML() + wallOverlayHTML() + '</div><p class="plan-hot-hint">아키스케치 도면이에요. 도면의 번호를 누르면 그 구역의 치수 카드와 공사 전 사진, 등급별 예상 모습을 볼 수 있어요.</p>' + aptDimsBookHTML();
+      $('planWrap').innerHTML = '<div class="plan-stage apt-stage"><img class="apt-plan-img" src="' + esc(ar.plan.img) + '" alt="' + esc(ar.complex.name + ' ' + ar.plan.area + ' 도면') + '">' + zoneHotsHTML() + wallOverlayHTML() + '</div><p class="plan-hot-hint">아키스케치 도면이에요. 도면의 번호를 누르면 그 구역의 치수 카드와 공사 전 사진, 등급별 예상 모습을 볼 수 있어요.</p>' + aptNoHotNote() + aptDimsBookHTML();
     } else {
       $('planTitle').childNodes[0].nodeValue = '평형 기준 도면 ';
       var pp = presetById(state.preset);
@@ -3222,6 +3385,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     renderDimsSummary();
     renderZonePanel();
     renderAptCommon();
+    renderAptPhotoAsk();
     if (aptIsActive() && !aptData(state.aptPlan)) loadAptData(state.aptPlan, function(){ if (state.step === 3) renderStep3(); });
   }
   function renderSitePhotos(){
@@ -3355,7 +3519,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
   function catDetailStorage(){
     var h = '<div class="acc-sub">수납 방별 자수·종류·등급 <small>1자 = 0.3미터 · 현관은 칸</small></div>';
     var any = false;
-    DATA.zdefs.storage.forEach(function(z){
+    zoneDefs('storage').forEach(function(z){
       var qty = Math.round(numOr(state.storage[z.id], 0));
       if (qty <= 0){
         h += '<div class="dimrow"><div class="dk"><b>' + esc(z.name) + '</b><small>' + (z.id === 'entry' ? '신발장 칸 수' : '0자 · 넣으려면 ＋') + '</small></div>' + stepperHTML('storage.' + z.id, '0', z.unit, z.name + ' ' + z.unit, true) + '</div>';
@@ -3850,13 +4014,13 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       lines.push('[구역별 고른 세부 항목]');
       ztLines.forEach(function(t){ lines.push(' · ' + t); });
     }
-    WALL_SIDES && ['master', 'small', 'small2', 'small3', 'storage', 'entry'].forEach(function(wzid){
+    WALL_SIDES && ['master', 'small', 'small2', 'small3', 'small4', 'small5', 'small6', 'small7', 'small8', 'small9', 'living', 'storage', 'entry'].forEach(function(wzid){
       if (!WALL_ZONES[wzid]) return;
       var anyW = false; WALL_SIDES.forEach(function(sd){ if (wallOn(wzid, sd[0])) anyW = true; });
       if (!anyW) return;
       var wb = wallBreakdownText(wzid), weff = wallEffJa(wzid);
-      var wlabel = zoneNameOf(wzid) + (wzid === 'entry' ? ' 신발장 ' : ' 붙박이장 ');
-      lines.push(' · ' + wlabel + (wb ? wb + ' = ' : '') + weff + '자' + ((wzid === 'entry') ? ' (약 ' + Math.round(numOr(state.storage.entry, 0)) + '칸)' : ''));
+      var wlabel = zoneNameOf(wzid) + (wzid === 'entry' ? ' 신발장 ' : (wzid === 'living' ? ' 수납 ' : ' 붙박이장 '));
+      lines.push(' · ' + wlabel + (wb ? '[' + wb + '] = ' : '') + weff + '자' + ((wzid === 'entry') ? ' (약 ' + Math.round(numOr(state.storage.entry, 0)) + '칸)' : ''));
     });
     lines.push(dimSourceLine());
     if (state.timing) lines.push('입주·공사 희망 시기: ' + state.timing);
@@ -4337,6 +4501,8 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       return;
     }
     if (act === 'askPickle'){ askPicklePlan(); return; }
+    if (act === 'askPhotos'){ askPicklePhotos(); return; }
+    if (act === 'togglePlanDims'){ state.showPlanDims = !state.showPlanDims; saveState(); renderStep3(); return; }
     if (act === 'bathLayout'){ setBathLayout(el.getAttribute('data-v')); return; }
     if (act === 'shape'){ setShape(el.getAttribute('data-shape')); return; }
     if (act === 'zone'){
