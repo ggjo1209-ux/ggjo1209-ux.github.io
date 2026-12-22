@@ -796,6 +796,14 @@ details.panel-details > summary small{font-weight:500; color:var(--sub); font-si
     .mat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
     .fp-list{grid-template-columns:repeat(4,1fr)}
   }
+  /* 390 휴대폰 화면 — 도면 핀을 살짝 작게, 겹치지 않게 (2026-12-22) */
+  @media (max-width:480px){
+    .hot{width:25px; height:25px; font-size:11.5px}
+    .hot::before{inset:-5px}
+    .hot.hot-mini{width:21px; height:21px; font-size:10px}
+    .fp-pin{min-width:25px; height:25px; padding:0 5px; font-size:10.5px}
+    .hot-dim{font-size:9.5px; padding:1px 3px}
+  }
 
 </style>
 </head>
@@ -1184,7 +1192,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     kLen: ['주방 가로 길이', '미터'], bathLw: ['거실 욕실 가로', '미터'], bathLd: ['거실 욕실 세로', '미터'],
     bathMw: ['안방 욕실 가로', '미터'], bathMd: ['안방 욕실 세로', '미터'],
     'storage.master': ['안방 붙박이장', '자'], 'storage.small1': ['작은방 1 붙박이장', '자'], 'storage.small2': ['작은방 2 붙박이장', '자'],
-    'storage.entry': ['현관 신발장', '칸'], 'storage.dress': ['드레스룸', '자'], 'storage.living': ['거실 수납', '자'],
+    'storage.entry': ['현관 신발장', '자'], 'storage.dress': ['드레스룸', '자'], 'storage.living': ['거실 수납', '자'],
     'door.entry': ['현관 중문', '짝'], 'door.room': ['방문·욕실문', '짝'],
     'window.living': ['거실 창호', '틀'], 'window.master': ['안방 창호', '틀'], 'window.small': ['작은방 창호', '틀'], 'window.kitchen': ['주방 창호', '틀']
   };
@@ -1256,7 +1264,8 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       openZone: null, zoneGrade: null, zonePhotos: {}, zoneTasks: {}, zoneWalls: {}, zoneStorKind: {}, bathMode: {}, dimBase: {}, shapeBase: null, dimSrc: {},
       zoneMainUp: 0, zoneMainCase: 0, zoneMainPub: 0,
       aptPlan: null, aptRegion: '', aptComplex: '', showPlanDims: true,
-      doorRoomKind: 'slab', doorRoomStyle: '', matPick: {}, finishSel: { paper: [], floor: [], paint: [] }, finishTab: 'paper', paintKind: 'elastic'
+      doorRoomKind: 'slab', doorRoomStyle: '', matPick: {}, finishSel: { paper: [], floor: [], paint: [] }, finishTab: 'paper', paintKind: 'elastic',
+      entryCab: { ja: 4, kind: 'flush', grade: 'mood' }, storDoor: {}
     };
   }
   var state = makeDefaultState();
@@ -1489,7 +1498,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
   function zoneQty(catKey, zid){
     if (catKey === 'bath'){ var c = bathCounts(); return zid === 'l' ? c.l : (zid === 'm' ? c.m : 0); }
     if (catKey === 'kitchen'){ if (zid === 'sub') return clamp(Math.round(numOr(state.kitchenSub, 0)), 0, 4); return 1; }
-    if (catKey === 'storage') return Math.max(0, Math.round(numOr(state.storage[zid], 0) * 2) / 2);
+    if (catKey === 'storage'){ if (zid === 'entry') return entryCabJa(); return Math.max(0, Math.round(numOr(state.storage[zid], 0) * 2) / 2); }
     if (catKey === 'window') return Math.max(0, Math.round(numOr(state.window[zid], 0)));
     if (catKey === 'door') return Math.max(0, Math.round(numOr(zid === 'entry' ? state.door.entry : state.door.room, 0)));
     if (catKey === 'floor'){
@@ -1665,14 +1674,28 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
           dimText = (state.mode === 'area' ? '평형·형태 기준' : '주방 ' + round1(state.kLen).toFixed(1) + '미터') + ' · ' + (state.shape || '일자') + ' · 배수 ' + pct2(fac);
         }
       } else if (catKey === 'storage'){
-        typeId = storageTypeOf(d.id);
-        var stT = DATA.storageTypes[typeId] || DATA.storageTypes.builtin;
-        if (stT.flat){ base = qty * stT.flat; flat = true; fac = 0; dimText = qty + d.unit + ' · ' + stT.name; }
-        else {
-          fac = qty / 10;
-          base = Math.round(zoneRound(tier.total * fac, fac) * stT.factor / 1000) * 1000;
-          prod = Math.round(tier.product * fac * stT.factor);
-          dimText = qty + '자 (' + (qty * 0.3).toFixed(1) + '미터 · ' + pct2(fac) + '배) · ' + stT.name + (stT.factor !== 1 ? ' × ' + stT.factor + '배' : '');
+        if (d.id === 'entry'){
+          /* 7번 현관 신발장 — 자 수 × (등급 참고 단가 + 종류 추가금) */
+          var ec = entryCabEstimate();
+          typeId = ec.grade.id;
+          fac = ec.ja / 10;
+          base = Math.round(ec.ja * ec.unit / 1000) * 1000;
+          prod = 0;
+          dimText = ec.ja + '자 × ' + ec.grade.name + ' ' + fmt(ec.grade.unit) + '원/자' + (ec.kind.add ? ' + ' + ec.kind.name + ' ' + fmt(ec.kind.add) + '원/자' : ' · ' + ec.kind.name);
+        } else {
+          typeId = storageTypeOf(d.id);
+          var stT = DATA.storageTypes[typeId] || DATA.storageTypes.builtin;
+          var sdZ = rowZoneToZid('storage', d.id);
+          var sdAdd = storDoorAddOf(sdZ);
+          if (stT.flat){ base = qty * stT.flat; flat = true; fac = 0; dimText = qty + d.unit + ' · ' + stT.name; }
+          else {
+            fac = qty / 10;
+            base = Math.round(zoneRound(tier.total * fac, fac) * stT.factor / 1000) * 1000;
+            prod = Math.round(tier.product * fac * stT.factor);
+            dimText = qty + '자 (' + (qty * 0.3).toFixed(1) + '미터 · ' + pct2(fac) + '배) · ' + stT.name + (stT.factor !== 1 ? ' × ' + stT.factor + '배' : '');
+            /* 슬라이딩(미닫이) 도어 — 자당 +25,000원 참고 (여닫이 기본 0원) */
+            if (sdAdd > 0){ base += Math.round(qty * sdAdd / 1000) * 1000; dimText += ' · 슬라이딩 +' + fmt(sdAdd) + '원/자'; }
+          }
         }
       } else if (catKey === 'window'){
         fac = (qty / 5) * (state.mode === 'area' ? state.area / 30 : 1);
@@ -1727,7 +1750,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
         if (fpn && fpn.sel.length) rowName = '고른 공간 ' + (catKey === 'paper' ? '도배' : '바닥');
       }
       rows.push({
-        catKey: catKey, id: d.id, name: rowName, unit: d.unit, qty: qty, typeId: typeId, tier: tier,
+        catKey: catKey, id: d.id, name: rowName, unit: (catKey === 'storage' && d.id === 'entry') ? '자' : d.unit, qty: qty, typeId: typeId, tier: tier,
         tierLabel: tierLabel(tier), tierName: tier.name, tierId: tier.id,
         fac: fac, base: base, flat: flat, prod: prod, dimText: dimText,
         options: opts, optSum: optSum, etcAmt: etcAmt, etcNote: etcNote,
@@ -2311,7 +2334,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     if (zid === 'small') return gp + '작은방 1 ' + Math.round(numOr(state.storage.small1, 0)) + '자 · 작은방 2 ' + Math.round(numOr(state.storage.small2, 0)) + '자 · 방 바닥 ' + round1(numOr(state.floorRoom, 0)) + '평(방 합계)';
     if (zid === 'small2') return '작은방 2 붙박이장 ' + Math.round(numOr(state.storage.small2, 0)) + '자 · 방 바닥 ' + round1(numOr(state.floorRoom, 0)) + '평(방 합계)';
     if (zid === 'living') return gp + '거실·주방 바닥 ' + round1(Math.max(0, Math.round(effFloorPyeong()) - Math.round(numOr(state.floorRoom, 0)))) + '평 · 거실·주방 도배 ' + round1(Math.max(0, Math.round(paperTotalPyeong()) - Math.round(numOr(state.paperRoom, 0)))) + '평';
-    if (zid === 'entry') return gp + '현관 신발장 ' + Math.round(numOr(state.storage.entry, 0)) + '칸 · 현관 중문 ' + Math.round(numOr(state.door.entry, 0)) + '짝 · 방문·욕실문 ' + Math.round(numOr(state.door.room, 0)) + '짝';
+    if (zid === 'entry') return gp + '현관 신발장 ' + entryCabJa() + '자 · 현관 중문 ' + Math.round(numOr(state.door.entry, 0)) + '짝 · 방문·욕실문 ' + Math.round(numOr(state.door.room, 0)) + '짝';
     if (zid === 'storage') return gp + '드레스룸 ' + Math.round(numOr(state.storage.dress, 0)) + '자 · 거실 수납 ' + Math.round(numOr(state.storage.living, 0)) + '자 · 붙박이장 합계 ' + totalStorageJa() + '자';
     if (zid === 'window') return gp + '창호 ' + totalWindowCnt() + '틀 · 거실 ' + Math.round(numOr(state.window.living, 0)) + '틀 · 안방 ' + Math.round(numOr(state.window.master, 0)) + '틀';
     var exRows = zoneDimsRows(zid).filter(function(r){ return ['방 면적', '가로 × 세로', '벽 둘레'].indexOf(r[0]) < 0; });
@@ -2420,7 +2443,9 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     if (!isObj(state.storage)) state.storage = {};
     var ja = wallEffJa(zid);
     if (key === 'storage.entry'){
-      /* 현관 신발장은 '칸' 단위 — 1칸 0.6미터 기준으로 환산(추정) */
+      /* (예전 수납 벽 방식) 현관 신발장은 자 계량 — 자 수를 entryCab 에 넣는다 */
+      if (!isObj(state.entryCab)) state.entryCab = { ja: 4, kind: 'flush', grade: 'mood' };
+      state.entryCab.ja = Math.max(0, Math.round(ja * 2) / 2);
       state.storage.entry = Math.max(0, Math.round((ja * 0.303) / 0.6));
     } else {
       var sk = key.split('.')[1];
@@ -2514,6 +2539,59 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     for (var i = 0; i < ROOM_STOR_KINDS.length; i++) if (ROOM_STOR_KINDS[i].id === id) return ROOM_STOR_KINDS[i];
     return null;
   }
+  /* ---- 붙박이장 도어 여닫이 / 슬라이딩 (2026-12-22) ----
+     한샘 공식 비공개 · 대리점·시공 참고가 기준: 슬라이딩(미닫이) 자당 +25,000원 참고
+     (notes/hanssem-unit-prices-2026-12.md: 시그니처 스케치 18만 원대/자 vs 데코 슬라이딩 21만 원대/자) */
+  var STOR_DOOR_SLIDE_ADD = 25000;
+  var STOR_DOOR_PICKS = [
+    { id: 'swing', name: '여닫이(기본)', sub: '추가금 0원', add: 0, addText: '추가금 0원' },
+    { id: 'slide', name: '슬라이딩(미닫이)', sub: '자당 +2.5만 원 참고', add: STOR_DOOR_SLIDE_ADD, addText: '자당 +2.5만 원 참고' }
+  ];
+  function storDoorOf(zid){ var v = isObj(state.storDoor) ? state.storDoor[zid] : ''; return v === 'slide' ? 'slide' : 'swing'; }
+  function storDoorPickOf(id){ for (var i = 0; i < STOR_DOOR_PICKS.length; i++) if (STOR_DOOR_PICKS[i].id === id) return STOR_DOOR_PICKS[i]; return STOR_DOOR_PICKS[0]; }
+  function storDoorApplies(zid){
+    /* 방·거실 안에서 붙박이장(무드·시그니처)을 고른 경우만 — 드레스룸·거실 낮은 수납장은 해당 없음 */
+    if (!isRoomZone(zid)) return false;
+    var k = roomStorKindOf(zid);
+    if (!k) return false;
+    return k.id === 'mood' || k.id === 'sig';
+  }
+  function storDoorAddOf(zid){
+    if (!storDoorApplies(zid)) return 0;
+    return storDoorOf(zid) === 'slide' ? STOR_DOOR_SLIDE_ADD : 0;
+  }
+  /* ---- 7번 현관 신발장 — 자 수 × 등급 참고 단가 (2026-12-22) ---- */
+  var ENTRY_CAB_GRADES = [
+    { id: 'mood', name: '실속(무드)', unit: 110000, unitText: '자당 약 11만 원' },
+    { id: 'sig', name: '표준(시그니처)', unit: 185000, unitMin: 150000, unitMax: 185000, unitText: '자당 약 15~18.5만 원' },
+    { id: 'prem', name: '고급(바흐·프리미엄)', unit: 220000, unitText: '자당 약 22만 원' }
+  ];
+  var ENTRY_CAB_KINDS = [
+    { id: 'flush', name: '일체형', sub: '바닥 밀착', add: 0, addText: '추가금 0원', matId: 'st_mood_entry' },
+    { id: 'hang', name: '행잉형', sub: '하부 띄움 · 간접조명', add: 35000, addText: '자당 +3.5만 원 참고', matId: 'st_chelsea_entry' },
+    { id: 'bench', name: '벤치형', sub: '앉는 칸', add: 65000, addText: '자당 +6.5만 원 참고', matId: '' },
+    { id: 'mirror', name: '거울 도어', sub: '전신거울 도어', add: 20000, addText: '자당 +2만 원 참고', matId: '' }
+  ];
+  var ENTRY_CAB_JA_CHIPS = [3, 4, 5, 6];
+  function entryCabGradeById(id){ for (var i = 0; i < ENTRY_CAB_GRADES.length; i++) if (ENTRY_CAB_GRADES[i].id === id) return ENTRY_CAB_GRADES[i]; return null; }
+  function entryCabKindById(id){ for (var i = 0; i < ENTRY_CAB_KINDS.length; i++) if (ENTRY_CAB_KINDS[i].id === id) return ENTRY_CAB_KINDS[i]; return null; }
+  function entryCabState(){
+    if (!isObj(state.entryCab)) state.entryCab = { ja: 4, kind: 'flush', grade: 'mood' };
+    var e = state.entryCab;
+    var ja = Number(e.ja);
+    if (!isFinite(ja) || ja < 0) ja = 4;
+    e.ja = Math.max(0, Math.round(ja * 2) / 2);
+    if (!entryCabGradeById(e.grade)) e.grade = 'mood';
+    if (!entryCabKindById(e.kind)) e.kind = 'flush';
+    return e;
+  }
+  function entryCabJa(){ return entryCabState().ja; }
+  function entryCabEstimate(){
+    var e = entryCabState();
+    var g = entryCabGradeById(e.grade), k = entryCabKindById(e.kind);
+    var unit = g.unit + k.add;
+    return { ja: e.ja, grade: g, kind: k, unit: unit, amt: Math.round(e.ja * unit / 1000) * 1000 };
+  }
   function roomStorEstimate(zid){
     var ja = wallEffJa(zid);
     var kind = roomStorKindOf(zid);
@@ -2525,12 +2603,16 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       parts.push(sd[2] + ' 벽 ' + (Math.round((len / 0.303) * 2) / 2) + '자');
     });
     var amt = 0, lo = 0, hi = 0;
+    var doorAdd = storDoorAddOf(zid);
+    var doorPick = storDoorPickOf(storDoorOf(zid));
     if (kind && ja > 0){
-      amt = Math.round(ja * kind.unit);
-      lo = Math.round(ja * (kind.unitMin || kind.unit));
-      hi = Math.round(ja * (kind.unitMax || kind.unit));
+      amt = Math.round(ja * (kind.unit + doorAdd));
+      lo = Math.round(ja * ((kind.unitMin || kind.unit) + doorAdd));
+      hi = Math.round(ja * ((kind.unitMax || kind.unit) + doorAdd));
     }
-    return { ja: ja, kind: kind, nW: nW, wallsTxt: parts.join(' + '), amt: amt, amtMin: lo, amtMax: hi };
+    return { ja: ja, kind: kind, nW: nW, wallsTxt: parts.join(' + '), amt: amt, amtMin: lo, amtMax: hi,
+             doorApplies: storDoorApplies(zid), doorPick: doorPick, doorAdd: doorAdd,
+             unitEff: kind ? (kind.unit + doorAdd) : 0 };
   }
   function roomStorageBlockHTML(zid){
     if (!MATS) loadMaterials(function(){ if (state.openZone === zid) renderZonePanel(); });
@@ -2545,10 +2627,18 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       h += '<button type="button" class="zkind zkind-photo' + (on ? ' on' : '') + '" data-act="zoneStorKind" data-zone="' + zid + '" data-v="' + k.id + '" data-mat-id="' + k.matId + '" aria-pressed="' + on + '">' + chipThumbHTML(matById(k.matId)) + '<b>' + esc(k.name) + '</b><span>' + esc(k.unitText) + '</span></button>';
     });
     h += '</div></div>';
+    if (est.doorApplies){
+      h += '<div class="zkind-block" id="zoneStorDoor"><div class="ztier-h">도어 여닫는 방식 <small>붙박이장 도어 · 자당 참고 추가금</small></div><div class="chipwrap" role="group" aria-label="붙박이장 도어 방식 고르기">';
+      STOR_DOOR_PICKS.forEach(function(dp){
+        var don = est.doorPick.id === dp.id;
+        h += '<button type="button" class="chip' + (don ? ' on' : '') + '" data-act="storDoor" data-zone="' + zid + '" data-v="' + dp.id + '" aria-pressed="' + don + '">' + esc(dp.name) + ' <small>' + esc(dp.sub) + '</small></button>';
+      });
+      h += '</div><p class="zbasis znote-line" id="zoneStorDoorNote">한샘 공식 비공개 · 대리점·시공 참고가 기준(슬라이딩 자당 +2.5만 원) · 실측 확정</p></div>';
+    }
     var wallTxt = est.wallsTxt + (est.nW > 1 ? ' = ' + est.ja + '자' : '');
     var line, note;
     if (est.ja > 0 && est.kind){
-      line = wallTxt + ' · ' + est.kind.name + ' →';
+      line = wallTxt + ' · ' + est.kind.name + (est.doorApplies && est.doorAdd > 0 ? ' + 슬라이딩' : '') + ' →';
     } else if (est.ja > 0){
       line = wallTxt + ' · 수납 종류를 골라 주세요';
     } else if (est.kind){
@@ -2556,7 +2646,8 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     } else {
       line = '벽을 고르고 수납 종류를 누르면 자 수와 대략 견적이 바로 나와요';
     }
-    if (est.amt > 0 && est.kind && est.kind.unitMax) note = '10~15만 원/자 기준 ' + manRangeText(est.amtMin, est.amtMax) + ' · 실측 때 확정돼요';
+    if (est.amt > 0 && est.kind && est.kind.unitMax) note = '10~15만 원/자 기준 ' + manRangeText(est.amtMin, est.amtMax) + (est.doorAdd ? ' (슬라이딩 +2.5만 원/자 포함)' : '') + ' · 실측 때 확정돼요';
+    else if (est.amt > 0 && est.doorAdd) note = '자 수 ' + est.ja + '자 × (등급 단가 + 슬라이딩 2.5만 원/자) 참고가 · 실측 확정';
     else note = '참고가예요 · 실측(문·창 자리)과 등급에 따라 달라질 수 있어요';
     h += '<div class="zest' + (est.amt > 0 ? ' on' : '') + '" id="zoneStorageEst" role="status">';
     h += '<div class="zest-line" id="zoneStorageEstLine">' + esc(line) + '</div>';
@@ -3044,6 +3135,9 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     if (st.sel.length && ((tab === 'paper' && !catSelected('paper')) || (tab === 'floor' && !catSelected('floor')))) h += '<p class="fp-total-note" style="margin-top:5px">2단계에서 ‘' + (tab === 'paper' ? '도배' : '바닥') + '’을 고르지 않아도 고른 공간 금액은 5단계 견적에 자동으로 합산돼요.</p>';
     h += '</div>';
     host.innerHTML = h;
+    var fpi = host.querySelector('.fp-stage img');
+    if (fpi && !fpi.complete) fpi.addEventListener('load', function(){ try { spreadPins(host.querySelector('.fp-hots')); } catch(e){} });
+    spreadPlanPinsSoon();
   }
 
   /* ---- 3단계 1차 간편 견적 합계 ---- */
@@ -3061,19 +3155,19 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       if (!be.filled) return;
       add(bz, zoneNoOf(bz) + '번 ' + zoneNameOf(bz), be.amt, be.amtText, be.line);
     });
-    if (vis.indexOf('entry') >= 0 && (Math.round(numOr(state.door.entry, 0)) > 0 || Math.round(numOr(state.storage.entry, 0)) > 0 || Math.round(numOr(state.door.room, 0)) > 0)){
+    if (vis.indexOf('entry') >= 0 && (Math.round(numOr(state.door.entry, 0)) > 0 || entryCabJa() > 0 || Math.round(numOr(state.door.room, 0)) > 0)){
       var dRows = zoneRows('door', null), sRows = zoneRows('storage', null);
       var eD = dRows.filter(function(r){ return r.id === 'entry'; })[0];
       var rD = dRows.filter(function(r){ return r.id === 'room'; })[0];
       var eS = sRows.filter(function(r){ return r.id === 'entry'; })[0];
       var eAmt = (eD ? eD.subtotal : 0) + (rD ? rD.subtotal : 0) + (eS ? eS.subtotal : 0);
-      if (eAmt > 0) add('entry', zoneNoOf('entry') + '번 현관', eAmt, manText(eAmt), ['중문 ' + Math.round(numOr(state.door.entry, 0)) + '짝', '현관장 ' + Math.round(numOr(state.storage.entry, 0)) + '칸', '방문·욕실문 ' + Math.round(numOr(state.door.room, 0)) + '짝'].join(' · '));
+      if (eAmt > 0) add('entry', zoneNoOf('entry') + '번 현관', eAmt, manText(eAmt), ['중문 ' + Math.round(numOr(state.door.entry, 0)) + '짝', '현관장 ' + entryCabJa() + '자', '방문·욕실문 ' + Math.round(numOr(state.door.room, 0)) + '짝'].join(' · '));
     }
     vis.forEach(function(zid){
       if (!isRoomZone(zid)) return;
       if (!zoneDone(zid)) return;
       var re = roomStorEstimate(zid);
-      if (re.amt > 0) add(zid, zoneNoOf(zid) + '번 ' + zoneNameOf(zid) + ' 수납', re.amt, manText(re.amt), re.kind.name + ' · ' + re.ja + '자');
+      if (re.amt > 0) add(zid, zoneNoOf(zid) + '번 ' + zoneNameOf(zid) + ' 수납', re.amt, manText(re.amt), re.kind.name + ' · ' + re.ja + '자' + (re.doorAdd ? ' · 슬라이딩' : ''));
     });
     var total = 0; rows.forEach(function(r){ total += r.amt; });
     return { rows: rows, total: total };
@@ -3111,17 +3205,32 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     if (eRow) h += '<div class="zinline-note" id="zoneEntryDoorLine">' + esc(eRow.dimText) + ' → ' + won(eRow.subtotal) + '</div>';
     h += matGridHTML('middle_door', { label: '한샘 중문 스타일 고르기', note: '한샘 공식 중문 18종 · 사진을 누르면 그 중문으로 선택되고 금액이 바로 반영돼요. 사이즈·유리는 4단계에서' });
     h += '</div>';
-    /* 현관장 */
-    h += '<div class="zkind-block" id="zoneEntryShin"><div class="ztier-h">현관장 <small>칸 수 × 칸당 참고가 · 종류를 눌러 고르세요</small></div>';
-    h += '<div class="zline"><span class="zl-k">현관장·신발장 칸 수</span>' + stepperHTML('storage.entry', String(Math.round(numOr(state.storage.entry, 0))), '칸', '현관 신발장', true) + '</div>';
-    h += '<div class="zkind-grid" role="group" aria-label="현관장 종류 고르기">';
-    storageTypesFor('entry').forEach(function(tid){
-      var tt = DATA.storageTypes[tid]; if (!tt) return;
-      var on = curSt === tid;
-      var mi = matById(tid === 'entryHang' ? 'st_chelsea_entry' : 'st_mood_entry');
-      h += '<button type="button" class="zkind zkind-photo' + (on ? ' on' : '') + '" data-act="entryStorType" data-v="' + tid + '" aria-pressed="' + on + '">' + chipThumbHTML(mi) + '<b>' + esc(tt.name) + '</b><span>' + esc(manText(tt.flat) + '/칸') + '</span></button>';
+    /* 현관장(신발장) — 자 수 × 등급 참고 단가 · 종류 칩 (2026-12-22) */
+    var ecEst = entryCabEstimate(), ecSt = entryCabState();
+    h += '<div class="zkind-block" id="zoneEntryShin"><div class="ztier-h">현관장 · 신발장 <small>자 수 × 등급 참고 단가 · 종류를 눌러 고르세요</small></div>';
+    h += '<div class="zline"><span class="zl-k">현관 신발장 자 수</span>' + stepperHTML('entryCab.ja', String(ecEst.ja), '자', '현관 신발장 자 수', true) + '</div>';
+    h += '<div class="chipwrap" role="group" aria-label="현관 신발장 자 수 빠른 선택">';
+    ENTRY_CAB_JA_CHIPS.forEach(function(j){
+      var jon = Math.abs(ecEst.ja - j) < 0.01;
+      h += '<button type="button" class="chip' + (jon ? ' on' : '') + '" data-act="entryCabJa" data-v="' + j + '" aria-pressed="' + jon + '">' + j + '자</button>';
     });
     h += '</div>';
+    h += '<p class="zphoto-meta" id="zoneEntryShinDim">현장 실측 필요 · 1자 = 30.3센티미터</p>';
+    h += '<div class="ztier-h">신발장 종류</div><div class="chipwrap" role="group" aria-label="현관 신발장 종류 고르기">';
+    ENTRY_CAB_KINDS.forEach(function(k){
+      var kon = ecSt.kind === k.id;
+      var kmi = k.matId ? matById(k.matId) : null;
+      var kth = kmi ? chipThumbHTML(kmi) : '';
+      h += '<button type="button" class="chip' + (kon ? ' on' : '') + '" data-act="entryCabKind" data-v="' + k.id + '"' + (k.matId ? ' data-mat-id="' + k.matId + '"' : '') + ' aria-pressed="' + kon + '">' + kth + esc(k.name) + ' <small>' + esc(k.sub + (k.addText ? ' · ' + k.addText : '')) + '</small></button>';
+    });
+    h += '</div>';
+    h += '<div class="ztier-h">등급별 참고가 <small>한샘 공식 비공개 · 대리점·시공 참고가</small></div><div class="chipwrap" role="group" aria-label="현관 신발장 등급 고르기">';
+    ENTRY_CAB_GRADES.forEach(function(g){
+      var gon = ecSt.grade === g.id;
+      h += '<button type="button" class="chip' + (gon ? ' on' : '') + '" data-act="entryCabGrade" data-v="' + g.id + '" aria-pressed="' + gon + '">' + esc(g.name) + ' <small>' + esc(g.unitText) + '</small></button>';
+    });
+    h += '</div>';
+    h += '<div class="zest' + (ecEst.amt > 0 ? ' on' : '') + '" id="zoneEntryShinEst" role="status"><div class="zest-line" id="zoneEntryShinEstLine">' + esc(ecEst.ja + '자 × ' + ecEst.grade.name + ' ' + fmt(ecEst.grade.unit) + '원/자' + (ecEst.kind.add ? ' + ' + ecEst.kind.name + ' ' + fmt(ecEst.kind.add) + '원/자' : '')) + '</div><div class="zest-amt" id="zoneEntryShinEstAmt">' + esc(manText(ecEst.amt)) + '</div><div class="zest-note">' + esc('참고가예요 · 행잉형 간접조명·거울 도어 추가금 포함 · 실측 확정') + '</div></div>';
     if (stRow) h += '<div class="zinline-note" id="zoneEntryShinLine">' + esc(stRow.dimText) + ' → ' + won(stRow.subtotal) + '</div>';
     h += '</div>';
     /* 방문·욕실문 */
@@ -3407,7 +3516,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       if (!hots[z.id]) return;
       if (z.id === 'bathL' && !bc.l) return;
       if (z.id === 'bathM' && !bc.m) return;
-      if (z.id === 'storage' && !(totalStorageJa() > 0 || Math.round(numOr(state.storage.entry, 0)) > 0)) return;
+      if (z.id === 'storage' && !(totalStorageJa() > 0 || entryCabJa() > 0)) return;
       out.push(z.id);
     });
     return out;
@@ -3518,7 +3627,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       var nW = 0;
       WALL_SIDES.forEach(function(sd){ if (wallOn(zid, sd[0])){ nW++; add(sd[2] + ' 벽 수납'); } });
       if (nW > 0 && zoneWallOverModified(zid)) add('수납 자 수 수정');
-      if (nW > 0){ var rkind = roomStorKindOf(zid); if (rkind) add(rkind.name); }
+      if (nW > 0){ var rkind = roomStorKindOf(zid); if (rkind){ add(rkind.name); if (storDoorApplies(zid) && storDoorOf(zid) === 'slide') add('슬라이딩 도어'); } }
       return reasons;
     }
     if (isBathZone(zid)){
@@ -3547,9 +3656,10 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       return reasons;
     }
     if (isEntryZone(zid)){
-      var edC = Math.round(numOr(state.door.entry, 0)), esC = Math.round(numOr(state.storage.entry, 0)), erC = Math.round(numOr(state.door.room, 0));
+      var edC = Math.round(numOr(state.door.entry, 0)), erC = Math.round(numOr(state.door.room, 0));
+      var ecR = entryCabEstimate();
       if (edC > 0) add('중문 ' + edC + '짝');
-      if (esC > 0) add('현관장 ' + esC + '칸');
+      if (ecR.ja > 0) add('현관장 ' + ecR.ja + '자 · ' + ecR.grade.name);
       if (erC > 0) add('방문·욕실문 ' + erC + '짝 · ' + doorRoomKindOf(state.doorRoomKind).name);
     }
     if (!isSimpleZone(zid) && !isEntryZone(zid)) zoneTaskPicked(zid).forEach(function(it){ add(it); });
@@ -3650,6 +3760,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
   function refreshPlanHots(){
     var host = document.querySelector('#planWrap .plan-hots');
     if (host) host.outerHTML = zoneHotsHTML();
+    spreadPlanPinsSoon();
   }
   function zoneHotsHTML(opts){
     opts = opts || {};
@@ -3670,7 +3781,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
           var dtxt, dcls = '';
           if (drc.w > 0 && drc.d > 0) dtxt = round1(drc.w).toFixed(1) + '×' + round1(drc.d).toFixed(1) + 'm';
           else { dtxt = '현장 실측 필요'; dcls = ' miss'; }
-          h += '<span class="hot-dim' + dcls + '" style="left:' + pct[0].toFixed(2) + '%; top:' + pct[1].toFixed(2) + '%">' + dtxt + '</span>';
+          h += '<span class="hot-dim' + dcls + '" data-zone="' + zid + '" style="left:' + pct[0].toFixed(2) + '%; top:' + pct[1].toFixed(2) + '%">' + dtxt + '</span>';
         }
       }
       if (on){
@@ -3681,6 +3792,85 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     });
     h += '</div>';
     return h;
+  }
+  /* ---- 도면 핀 겹침 회피 — 가까운 두 핀(예: 욕실 1·2)은 원래 자리에서 조금만 밀어 최소 간격을 지킨다 ---- */
+  function spreadPins(host, opt){
+    if (!host) return;
+    var pins = [].slice.call(host.querySelectorAll('button.hot, button.fp-pin'));
+    if (pins.length < 2) return;
+    var rect = host.getBoundingClientRect();
+    if (!rect || rect.width < 80 || rect.height < 60) return;
+    var W = rect.width, H = rect.height;
+    var gap = (opt && opt.gap != null) ? opt.gap : 2;
+    var pts = [];
+    for (var i = 0; i < pins.length; i++){
+      var el = pins[i];
+      var lf = parseFloat(el.getAttribute('data-bl') || ''), tf = parseFloat(el.getAttribute('data-bt') || '');
+      if (!isFinite(lf) || !isFinite(tf)){
+        lf = parseFloat(el.style.left); tf = parseFloat(el.style.top);
+        if (!isFinite(lf) || !isFinite(tf)) continue;
+        el.setAttribute('data-bl', String(lf)); el.setAttribute('data-bt', String(tf));
+      }
+      var w = el.offsetWidth || 26, h = el.offsetHeight || 26;
+      pts.push({ el: el, zid: el.getAttribute('data-zone') || el.getAttribute('data-key') || '',
+                 x: lf / 100 * W, y: tf / 100 * H, r: Math.max(w, h) / 2 });
+    }
+    if (pts.length < 2) return;
+    var pad = Math.min(W, H) * 0.04 + 12;
+    for (var it = 0; it < 90; it++){
+      var any = false;
+      for (var a = 0; a < pts.length; a++){
+        for (var b = a + 1; b < pts.length; b++){
+          var p = pts[a], q = pts[b];
+          var dx = q.x - p.x, dy = q.y - p.y;
+          var d = Math.sqrt(dx * dx + dy * dy);
+          var need = p.r + q.r + gap;
+          if (d < need){
+            if (d < 0.01){ dx = 0; dy = 1; d = 1; }
+            var push = (need - d) / 2, ux = dx / d, uy = dy / d;
+            p.x -= ux * push; p.y -= uy * push;
+            q.x += ux * push; q.y += uy * push;
+            any = true;
+          }
+        }
+      }
+      if (!any) break;
+      for (var k = 0; k < pts.length; k++){
+        pts[k].x = Math.max(pad, Math.min(W - pad, pts[k].x));
+        pts[k].y = Math.max(pad, Math.min(H - pad, pts[k].y));
+      }
+    }
+    var dims = [].slice.call(host.querySelectorAll('.hot-dim'));
+    for (var m = 0; m < pts.length; m++){
+      var pt = pts[m];
+      var lx = (pt.x / W * 100), ty = (pt.y / H * 100);
+      pt.el.style.left = lx.toFixed(2) + '%';
+      pt.el.style.top = ty.toFixed(2) + '%';
+      if (pt.zid && dims.length){
+        for (var dd = 0; dd < dims.length; dd++){
+          if (dims[dd].getAttribute('data-zone') === pt.zid){
+            dims[dd].style.left = lx.toFixed(2) + '%'; dims[dd].style.top = ty.toFixed(2) + '%';
+          }
+        }
+      }
+    }
+  }
+  function spreadPlanPins(){
+    var h3 = document.querySelector('#planWrap .plan-hots');
+    if (h3) spreadPins(h3);
+    var fp = document.querySelector('#finishPickHost .fp-hots');
+    if (fp) spreadPins(fp);
+    var mins = document.querySelectorAll('.progress-plan .plan-hots.mini');
+    for (var i = 0; i < mins.length; i++) spreadPins(mins[i], { gap: 1 });
+  }
+  var SPREAD_T = null;
+  function spreadPlanPinsSoon(){
+    if (SPREAD_T) clearTimeout(SPREAD_T);
+    SPREAD_T = setTimeout(function(){
+      SPREAD_T = null;
+      try { spreadPlanPins(); } catch(e){}
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(function(){ try { spreadPlanPins(); } catch(e){} });
+    }, 30);
   }
   function progressPlanHTML(where){
     var vis = visibleZoneIds();
@@ -3710,6 +3900,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
   function renderProgressPlan(where){
     var host = $('progressPlan' + where); if (!host) return;
     host.innerHTML = progressPlanHTML(where);
+    spreadPlanPinsSoon();
     if (aptIsActive() && !aptData(state.aptPlan) && !APTD_FAIL[state.aptPlan]){
       loadAptData(state.aptPlan, function(){
         if (state.step === 2) renderScopes();
@@ -3814,14 +4005,15 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     } else if (zid === 'entry'){
       var dt = zoneTier('door', 'entry', null);
       var dsz = currentDoorSize(dt);
-      push('현관 신발장', Math.round(numOr(state.storage.entry, 0)) + '칸', ['storage']);
+      var ecD = entryCabEstimate();
+      push('현관 신발장', ecD.ja + '자 · ' + ecD.grade.name + ' ' + fmt(ecD.unit) + '원/자', ['storage']);
       push('현관 중문', Math.round(numOr(state.door.entry, 0)) + '짝 · ' + dsz.label, ['doorEntry', 'doorWidth']);
       push('방문·욕실문', Math.round(numOr(state.door.room, 0)) + '짝', ['doorRoom']);
       push('중문 등급', tierLabelOf('door', 'entry'), []);
     } else if (zid === 'storage'){
       push('안방', Math.round(numOr(state.storage.master, 0)) + '자 · 작은방 ' + Math.round(numOr(state.storage.small1, 0)) + '자 · ' + Math.round(numOr(state.storage.small2, 0)) + '자', ['storage']);
       push('드레스룸', Math.round(numOr(state.storage.dress, 0)) + '자 · 거실 ' + Math.round(numOr(state.storage.living, 0)) + '자', ['storage']);
-      push('현관 신발장', Math.round(numOr(state.storage.entry, 0)) + '칸', ['storage']);
+      push('현관 신발장', entryCabJa() + '자', ['storage']);
       push('붙박이장 합계', totalStorageJa() + '자', ['storage']);
       push('수납 등급', tierLabelOf('storage', 'master'), []);
     } else if (zid === 'window'){
@@ -4372,7 +4564,11 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     var storeKeys = ['storageEntry', 'storageMaster', 'storageSmall', 'storageLiving', 'storageDress', 'storageTotal'];
     var anyStore = storeKeys.some(function(k){ return isFinite(parsed[k]); });
     if (anyStore){
-      if (isFinite(parsed.storageEntry)) state.storage.entry = clamp(Math.round(parsed.storageEntry), 0, 20);
+      if (isFinite(parsed.storageEntry)){
+        state.storage.entry = clamp(Math.round(parsed.storageEntry), 0, 20);
+        if (!isObj(state.entryCab)) state.entryCab = { ja: 4, kind: 'flush', grade: 'mood' };
+        state.entryCab.ja = clamp(state.storage.entry * 2, 0.5, 30);   /* 1칸 ≒ 0.6m ≒ 2자 */
+      }
       if (isFinite(parsed.storageMaster)) state.storage.master = clamp(Math.round(parsed.storageMaster), 0, 30);
       if (isFinite(parsed.storageSmall)) state.storage.small1 = clamp(Math.round(parsed.storageSmall), 0, 30);
       if (isFinite(parsed.storageLiving)) state.storage.living = clamp(Math.round(parsed.storageLiving), 0, 30);
@@ -4380,7 +4576,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       if (isFinite(parsed.storageTotal) && !isFinite(parsed.storageMaster)) state.storage.master = clamp(Math.round(parsed.storageTotal), 0, 30);
       var se = storeKeys.some(function(k){ return est(k); });
       tag('storage', se);
-      filled.push('수납 붙박이 ' + totalStorageJa() + '자' + (isFinite(parsed.storageEntry) ? ' · 신발장 ' + state.storage.entry + '칸' : '') + (se ? '(추정)' : '')); any = true;
+      filled.push('수납 붙박이 ' + totalStorageJa() + '자' + (isFinite(parsed.storageEntry) ? ' · 신발장 ' + entryCabJa() + '자' : '') + (se ? '(추정)' : '')); any = true;
     } else missed.push('현관 신발장·붙박이장 합계');
     if (isFinite(parsed.doorEntry)){ state.door.entry = clamp(Math.round(parsed.doorEntry), 0, 20); tag('doorEntry', est('doorEntry')); filled.push('현관 중문 ' + state.door.entry + '짝' + em('doorEntry')); any = true; }
     if (isFinite(parsed.doorRoom)){ state.door.room = clamp(Math.round(parsed.doorRoom), 0, 20); tag('doorRoom', est('doorRoom')); filled.push('방문·욕실문 ' + state.door.room + '짝' + em('doorRoom')); any = true; }
@@ -4624,11 +4820,13 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       $('planWrap').innerHTML = '<div class="plan-stage">' + (PLANS[planKey] || '') + zoneHotsHTML() + '</div><p class="plan-hot-hint">도면의 번호 1~9를 누르면 그 구역의 공사 전 사진과 등급별 예상 모습, 예상 이미지 요청을 볼 수 있어요.</p>';
     }
     /* 치수 요약 */
+    var pimg = $('planWrap') ? $('planWrap').querySelector('img') : null;
+    if (pimg && !pimg.complete) pimg.addEventListener('load', function(){ try { spreadPlanPins(); } catch(e){} });
     var items = [
       ['전용 면적', state.area + '평', ['area']],
       ['주방', round1(state.kLen).toFixed(1) + '미터 · ' + state.shape, ['kLen', 'shape']],
       ['욕실', (state.bathCount >= 2 ? '2칸 거실＋안방' : (state.bathLayout === '안방' ? '1칸 안방' : '1칸 거실')), ['bathCount', 'bathLw', 'bathLd', 'bathMw', 'bathMd']],
-      ['수납', '붙박이 ' + totalStorageJa() + '자' + (Math.round(numOr(state.storage.entry, 0)) ? ' · 신발장 ' + Math.round(numOr(state.storage.entry, 0)) + '칸' : ''), ['storage']],
+      ['수납', '붙박이 ' + totalStorageJa() + '자' + (entryCabJa() > 0 ? ' · 신발장 ' + entryCabJa() + '자' : ''), ['storage']],
       ['창호', totalWindowCnt() + '틀', ['window']],
       ['중문·문', '중문 ' + Math.round(numOr(state.door.entry, 0)) + '짝 · 방문 ' + Math.round(numOr(state.door.room, 0)) + '짝', ['doorEntry', 'doorRoom', 'doorWidth']],
       ['바닥', round1(effFloorPyeong()) + '평', ['floorPyeong', 'floorRoom']],
@@ -4645,6 +4843,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     renderZonePanel();
     renderAptCommon();
     renderAptPhotoAsk();
+    spreadPlanPinsSoon();
     if (aptIsActive() && !aptData(state.aptPlan)) loadAptData(state.aptPlan, function(){ if (state.step === 3) renderStep3(); });
   }
   function renderSitePhotos(){
@@ -4772,12 +4971,14 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
   }
   function catDetailStorage(){
     var h = '<div class="acc-sub">한샘 공식 수납 자재 사진 <small>사진을 누르면 벽을 고른 방의 수납 종류로 들어가요</small></div>' + matGridHTML('storage', { label: '한샘 공식 수납 자재 사진 고르기' });
-    h += '<div class="acc-sub">수납 방별 자수·종류·등급 <small>1자 = 0.3미터 · 현관은 칸</small></div>';
+    h += '<div class="acc-sub">수납 방별 자수·종류·등급 <small>1자 = 0.3미터 · 현관 신발장은 7번 현관 서랍에서 자 수·등급으로 고르기</small></div>';
     var any = false;
     zoneDefs('storage').forEach(function(z){
+      /* 현관 신발장은 3단계 7번 현관 서랍(자 수 × 등급)에서만 고친다 — 여기서는 빼서 합계만 반영 */
+      if (z.id === 'entry') return;
       var qty = Math.round(numOr(state.storage[z.id], 0));
       if (qty <= 0){
-        h += '<div class="dimrow"><div class="dk"><b>' + esc(z.name) + '</b><small>' + (z.id === 'entry' ? '신발장 칸 수' : '0자 · 넣으려면 ＋') + '</small></div>' + stepperHTML('storage.' + z.id, '0', z.unit, z.name + ' ' + z.unit, true) + '</div>';
+        h += '<div class="dimrow"><div class="dk"><b>' + esc(z.name) + '</b><small>0자 · 넣으려면 ＋</small></div>' + stepperHTML('storage.' + z.id, '0', z.unit, z.name + ' ' + z.unit, true) + '</div>';
         return;
       }
       any = true;
@@ -4797,9 +4998,8 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
         body += '<button type="button" class="chip' + (on ? ' on' : '') + '" data-act="ztype" data-zone="' + z.id + '" data-v="' + tid + '" aria-pressed="' + on + '">' + esc(tt.name) + (tt.flat ? ' <small>' + fmt(tt.flat) + '원/칸</small>' : (tt.factor !== 1 ? ' <small>× ' + tt.factor + '</small>' : '')) + '</button>';
       });
       body += '</div>';
-      body += '<div class="zline"><span class="zl-k">' + (z.id === 'entry' ? '칸 수' : '자수') + '</span>' + stepperHTML('storage.' + z.id, String(qty), z.unit, z.name + ' ' + z.unit, true) + '</div>';
+      body += '<div class="zline"><span class="zl-k">자수</span>' + stepperHTML('storage.' + z.id, String(qty), z.unit, z.name + ' ' + z.unit, true) + '</div>';
       body += addonsHTML('storage', z.id, row);
-      if (z.id === 'entry' && qty >= 7) body += '<div class="znote">⚠️ 비추 안내 — 현관 신발장 ' + qty + '칸은 복도 폭을 좁힐 수 있어요. 6칸 이하를 권해요.</div>';
       h += zoneBlockShell('storage', z.id, row, body);
     });
     if (!any) h += '<p class="hint">붙박이장·신발장을 넣으려면 위 방별 자수를 ＋로 올려 주세요.</p>';
@@ -5276,7 +5476,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     if (allMode()) lines.push('공사 범위: 전체 리모델링 16공종');
     else if (!state.scope.length) lines.push('공사 범위: 없음');
     else lines.push('공사 범위: ' + state.scope.map(function(id){ var s = SMAP[id]; return s ? s.name : id; }).join(' · ') + ' (' + state.scope.length + '개)');
-    lines.push('치수: 주방 ' + round1(state.kLen).toFixed(1) + '미터 ' + state.shape + ' · 욕실 ' + (state.bathCount >= 2 ? '2칸 거실＋안방' : (state.bathLayout === '안방' ? '1칸 안방' : '1칸 거실')) + ' · 수납 ' + totalStorageJa() + '자' + (Math.round(numOr(state.storage.entry, 0)) ? '＋신발장 ' + Math.round(numOr(state.storage.entry, 0)) + '칸' : '') + ' · 창호 ' + totalWindowCnt() + '틀 · 중문 ' + Math.round(numOr(state.door.entry, 0)) + '짝' + (state.doorPos ? ' (' + state.doorPos + ')' : '') + ' · 바닥 ' + round1(effFloorPyeong()) + '평 · 도배 ' + Math.round(paperTotalPyeong()) + '평');
+    lines.push('치수: 주방 ' + round1(state.kLen).toFixed(1) + '미터 ' + state.shape + ' · 욕실 ' + (state.bathCount >= 2 ? '2칸 거실＋안방' : (state.bathLayout === '안방' ? '1칸 안방' : '1칸 거실')) + ' · 수납 ' + totalStorageJa() + '자' + (entryCabJa() > 0 ? '＋신발장 ' + entryCabJa() + '자' : '') + ' · 창호 ' + totalWindowCnt() + '틀 · 중문 ' + Math.round(numOr(state.door.entry, 0)) + '짝' + (state.doorPos ? ' (' + state.doorPos + ')' : '') + ' · 바닥 ' + round1(effFloorPyeong()) + '평 · 도배 ' + Math.round(paperTotalPyeong()) + '평');
     if (aptIsActive() && aptRoomsText()) lines.push('방별 치수: ' + aptRoomsText().split('\n').join(' · '));
     lines.push(zonePhotoSummaryLine());
     var ztLines = zoneTaskLines();
@@ -5290,7 +5490,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       if (!anyW) return;
       var wb = wallBreakdownText(wzid), weff = wallEffJa(wzid);
       var wlabel = zoneNameOf(wzid) + (wzid === 'entry' ? ' 신발장 ' : (wzid === 'living' ? ' 수납 ' : ' 붙박이장 '));
-      var wline = wlabel + (wb ? '[' + wb + '] = ' : '') + weff + '자' + ((wzid === 'entry') ? ' (약 ' + Math.round(numOr(state.storage.entry, 0)) + '칸)' : '');
+      var wline = wlabel + (wb ? '[' + wb + '] = ' : '') + weff + '자' + ((wzid === 'entry') ? ' (현관 신발장 ' + entryCabJa() + '자)' : '');
       if (isRoomZone(wzid)){
         var rkSum = roomStorKindOf(wzid);
         if (rkSum){
@@ -5379,7 +5579,12 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       state.storage = { master: sw, small1: 0, small2: 0, living: 0, dress: 0, entry: state.storage.entry || 0 };
       mark('storage');
     }
-    if (bp.storageEntry != null && isFinite(Number(bp.storageEntry))){ state.storage.entry = clamp(Math.round(Number(bp.storageEntry)), 0, 20); mark('storage'); }
+    if (bp.storageEntry != null && isFinite(Number(bp.storageEntry))){
+      state.storage.entry = clamp(Math.round(Number(bp.storageEntry)), 0, 20);
+      if (!isObj(state.entryCab)) state.entryCab = { ja: 4, kind: 'flush', grade: 'mood' };
+      state.entryCab.ja = clamp(state.storage.entry * 2, 0.5, 30);
+      mark('storage');
+    }
     if (bp.windowCount != null && isFinite(Number(bp.windowCount))){
       var wc = clamp(Math.round(Number(bp.windowCount)), 0, 30);
       state.window = { living: wc, master: 0, small: 0, kitchen: 0 };
@@ -5647,6 +5852,14 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
   function stepDim(key, dir){
     dir = dir > 0 ? 1 : -1;
     var d = dir;
+    if (key === 'entryCab.ja'){
+      var ecs0 = entryCabState();
+      ecs0.ja = clamp(Math.round((ecs0.ja + d * 0.5) * 2) / 2, 0.5, 20);
+      state.storage.entry = Math.round(ecs0.ja / 2 * 10) / 10;
+      clearOverride(); saveState();
+      if (state.step === 3) renderStep3(); else if (state.step === 4) renderStep4();
+      return;
+    }
     zoneDimRecordBase(key);
     if (key === 'area'){ state.area = clamp(state.area + d, 8, 80); }
     else if (key === 'kLen'){ state.kLen = clamp(round1(state.kLen + d * 0.2), 1.2, 8.0); }
@@ -5816,7 +6029,7 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     }
     if (act === 'ppSummary'){
       var ppd = el.closest('.progress-plan');
-      if (ppd){ (function(d){ setTimeout(function(){ ppOpen[d.getAttribute('data-where')] = !!d.open; }, 0); })(ppd); }
+      if (ppd){ (function(d){ setTimeout(function(){ ppOpen[d.getAttribute('data-where')] = !!d.open; spreadPlanPinsSoon(); }, 0); })(ppd); }
       return;
     }
     if (act === 'zoneTask'){
@@ -5925,6 +6138,36 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
       if (isObj(state.matPick)) delete state.matPick.door;
       clearOverride(); saveState();
       if (state.step === 3) renderStep3(); else if (state.step === 4) renderStep4(); else if (state.step === 5) renderStep5();
+      return;
+    }
+    if (act === 'entryCabJa'){
+      var ecj = entryCabState();
+      var ecjV = Number(el.getAttribute('data-v')) || 0;
+      ecj.ja = clamp(Math.round(ecjV * 2) / 2, 0.5, 20);
+      state.storage.entry = Math.round(ecj.ja / 2 * 10) / 10;
+      clearOverride(); saveState(); renderStep3();
+      return;
+    }
+    if (act === 'entryCabKind'){
+      var eckV = el.getAttribute('data-v') || 'flush';
+      if (!entryCabKindById(eckV)) return;
+      entryCabState().kind = eckV;
+      clearOverride(); saveState(); renderStep3();
+      return;
+    }
+    if (act === 'entryCabGrade'){
+      var ecgV = el.getAttribute('data-v') || 'mood';
+      if (!entryCabGradeById(ecgV)) return;
+      entryCabState().grade = ecgV;
+      clearOverride(); saveState(); renderStep3();
+      return;
+    }
+    if (act === 'storDoor'){
+      var sdZid = el.getAttribute('data-zone'), sdV = el.getAttribute('data-v') || 'swing';
+      if (!isRoomZone(sdZid)) return;
+      if (!isObj(state.storDoor)) state.storDoor = {};
+      if (sdV === 'slide') state.storDoor[sdZid] = 'slide'; else delete state.storDoor[sdZid];
+      clearOverride(); saveState(); renderZonePanel(); refreshPlanHots();
       return;
     }
     if (act === 'entryStorType'){
@@ -6327,6 +6570,8 @@ var PLANS = {"p24": "<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"24�
     } catch(e){}
     applyViewMode();
     bind();
+    var rzT = null;
+    try { window.addEventListener('resize', function(){ if (rzT) clearTimeout(rzT); rzT = setTimeout(function(){ rzT = null; try { spreadPlanPins(); } catch(e){} }, 120); }); } catch(e){}
     renderPriceTable();
     loadMaterials(function(){ materialsRerender(); });
     showStep(state.step, true);
